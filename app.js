@@ -499,7 +499,7 @@
     if (style === 'full') {
       const H = c.height = 1620; c.width = W;
       cover(0, 0, W, H);
-      const t = lines(96, W - 144), R = n > 5 ? 64 : 74, cy = H - 300, base = cy - R - 64, top = base - t.length * 112 - 230;
+      const t = lines(96, W - 144), R = 46, cy = H - 264, base = cy - R - 58, top = base - t.length * 112 - 230;
       // 글자가 놓일 아래쪽 사진의 밝기를 재서 어두우면 흰 글자, 밝으면 검은 글자
       const s = document.createElement('canvas'), sg = s.getContext('2d'); s.width = s.height = 16;
       sg.imageSmoothingQuality = 'high'; sg.drawImage(c, 0, base - 100, W, H - base + 100, 0, 0, 16, 16);
@@ -510,13 +510,13 @@
       shade.addColorStop(0, `rgba(${tone},0)`); shade.addColorStop(0.45, `rgba(${tone},.5)`); shade.addColorStop(1, `rgba(${tone},.78)`);
       g.fillStyle = shade; g.fillRect(0, top, W, H - top);
       g.fillStyle = ink; g.font = `900 ${size}px ${HEAD}`; t.forEach((line, i) => g.fillText(line, 60, base - (t.length - 1 - i) * size * 1.17));
-      const step = (W - 120 + 20) / n; g.textAlign = 'center';
+      g.textAlign = 'center';
       order(e.colors).map(k => e.colors[k]).forEach((hex, i) => {
-        const x = 50 + step * (i + .5);
-        g.save(); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 22; g.shadowOffsetY = 6;
-        g.fillStyle = '#fff'; g.beginPath(); g.arc(x, cy, R + 7, 0, 7); g.fill(); g.restore();
+        const x = 112 + 150 * i;
+        g.save(); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 18; g.shadowOffsetY = 5;
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(x, cy, R + 5, 0, 7); g.fill(); g.restore();
         g.fillStyle = hex; g.beginPath(); g.arc(x, cy, R, 0, 7); g.fill();
-        g.fillStyle = ink; g.font = `600 25px ${BODY}`; g.fillText(hex, x, cy + R + 48);
+        g.fillStyle = ink; g.font = `600 24px ${BODY}`; g.fillText(hex, x, cy + R + 42);
       });
       meaning(60, H - 118, ink, dark ? 'rgba(255,255,255,.86)' : '#4A4640');
       g.drawImage(monoLogo(dark), 60, H - 82, 148, 148 * 136 / 886);
