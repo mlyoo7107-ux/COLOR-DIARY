@@ -462,15 +462,15 @@
     const date = e.date.replaceAll('-', '. ');
 
     if (style === 'side') {
-      // 사진 비율을 되도록 살려 적게 잘리게 함
-      const H = 1500, P = 24, GAP = 30, pw = Math.round(H * Math.max(0.667, Math.min(1.25, img.naturalWidth / img.naturalHeight))), cw = 305, x = P + pw + GAP;
-      c.width = x + cw + P; c.height = H + P * 2;
+      // 전체 3:4(1200×1600). 사진은 가운데를 기준으로 채움
+      const P = 24, GAP = 24, H = 1600 - P * 2, cw = 230, pw = 1200 - P * 2 - GAP - cw, x = P + pw + GAP;
+      c.width = 1200; c.height = 1600;
       g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
       g.save(); g.beginPath(); g.rect(P, P, pw, H); g.clip(); cover(P, P, pw, H); g.restore();
       const ch = (H - GAP * 4) / 5;
       ORDER.forEach((i, at) => { g.fillStyle = e.colors[i]; g.fillRect(x, P + at * (ch + GAP), cw, ch); });
       // 마지막 색 위에 한 가지 색으로 바꾼 로고
-      const lw = 170, lh = Math.round(lw * 136 / 886), l = document.createElement('canvas'), lg = l.getContext('2d');
+      const lw = 150, lh = Math.round(lw * 136 / 886), l = document.createElement('canvas'), lg = l.getContext('2d');
       l.width = 886; l.height = 136; lg.fillStyle = '#fff'; lg.fillRect(0, 0, 886, 136); lg.drawImage(logo, 38, 66, 886, 136, 0, 0, 886, 136);
       const d = lg.getImageData(0, 0, 886, 136), ink = inkOn(e.colors[4]) === '#FFFFFF' ? [255, 255, 255] : [23, 21, 18];
       for (let k = 0; k < d.data.length; k += 4) {
@@ -478,7 +478,7 @@
         d.data[k] = ink[0]; d.data[k + 1] = ink[1]; d.data[k + 2] = ink[2]; d.data[k + 3] = a;
       }
       lg.putImageData(d, 0, 0); g.imageSmoothingQuality = 'high'; g.globalAlpha = 0.85;
-      g.drawImage(l, x + cw - lw - 24, P + H - lh - 24, lw, lh); g.globalAlpha = 1;
+      g.drawImage(l, x + cw - lw - 20, P + H - lh - 20, lw, lh); g.globalAlpha = 1;
       return c;
     }
     if (style === 'full') {
