@@ -103,12 +103,13 @@
       const inner = `<i ${x ? `style="background:${keyOf(x)}"` : ''}></i><b>${DOW[(i + 1) % 7]}</b>`;
       return x ? `<a class="day has ${t ? 'today' : ''}" href="#/entry/${x.id}" aria-label="${nice(date)} 기록 보기">${inner}</a>` : `<div class="day ${t ? 'today' : ''}">${inner}</div>`;
     }).join('');
-    const hero = e ? `<section class="card stack"><button class="photo" data-act="open" data-id="${e.id}"><img src="${e.thumb}" alt="오늘 기록한 사진"></button>
+    const ask = text => `<div><p class="sub">${nice(today())}</p><h2>${text}</h2></div>`;
+    const hero = e ? `<section class="card stack">${ask('오늘의 색을 남겼어요')}<button class="photo" data-act="open" data-id="${e.id}"><img src="${e.thumb}" alt="오늘 기록한 사진"></button>
         ${band(e.colors)}<div><h2>${esc(e.title) || '제목 없는 하루'}</h2><p class="sub">${BY_ID[familyOf(keyOf(e))].label}에 끌린 날</p></div>
         <div class="btns"><a class="btn main" href="#/entry/${e.id}">오늘 기록 보기</a><button class="btn" data-act="fresh">한 장 더 기록</button></div></section>`
-      : `<section class="card stack"><div class="empty-photo"><div class="fan" aria-hidden="true">${['#FF2D86', '#EE7F2D', '#F4C92B', '#4E9B5B', '#2F6FC0', '#7E55A8'].map(c => `<i style="background:${c}"></i>`).join('')}</div>
+      : `<section class="card stack">${ask('오늘은 어떤 색에 끌렸나요?')}<div class="empty-photo"><div class="fan" aria-hidden="true">${['#FF2D86', '#EE7F2D', '#F4C92B', '#4E9B5B', '#2F6FC0', '#7E55A8'].map(c => `<i style="background:${c}"></i>`).join('')}</div>
         <p class="sub">마음이 머문 색을 찍어 올리면<br>컬러칩과 배색띠가 만들어져요.</p></div>${sourceButtons}</section>`;
-    return `<div class="head"><p class="sub">${nice(today())}</p><h1>${e ? '오늘의 색을 남겼어요' : '오늘은 어떤 색에<br>끌렸나요'}<b>${e ? '.' : '?'}</b></h1></div>${hero}
+    return `<div class="head"><h1>끌리는 색 다이어리<b>.</b></h1><p class="sub">오늘 끌린 색으로 나를 기록해요</p></div>${hero}
       <section class="card stack"><div class="row"><h2>이번 주 나의 색</h2><a class="link" href="#/rhythm">리듬 보기</a></div><div class="week">${week}</div></section>
       <a class="hint" href="${L.selfcheck}" target="_blank" rel="noopener"><span>나에게 어울리는 색 알아보기<small>퍼스널컬러 자가진단 · 무료 4분</small></span>${icon.next}</a>${footer}`;
   }
@@ -147,7 +148,7 @@
     if (!entries.length) return `<div class="head"><h1>아직 기록이 없어요<b>.</b></h1><p class="sub">첫 사진을 남기면 여기에 한 장씩 쌓여요.</p></div><section class="card">${sourceButtons}</section>`;
     const groups = {};
     for (const e of entries) (groups[e.date.slice(0, 7)] ||= []).push(e);
-    return `<div class="head"><h1>나의 컬러다이어리<b>.</b></h1><p class="sub">지금까지 ${entries.length}장의 색을 모았어요.</p></div>` +
+    return `<div class="head"><h1>나의 다이어리<b>.</b></h1><p class="sub">지금까지 ${entries.length}장의 색을 모았어요.</p></div>` +
       Object.entries(groups).map(([k, list]) => `<h2 class="month">${+k.slice(0, 4)}년 ${+k.slice(5)}월</h2><div class="grid">${list.map(e =>
         `<a class="item" href="#/entry/${e.id}"><img src="${e.thumb}" alt="" loading="lazy">${band(e.colors, true)}<div><time>${nice(e.date)}</time><strong>${esc(e.title) || '제목 없는 하루'}</strong></div></a>`).join('')}</div>`).join('');
   }
@@ -402,7 +403,7 @@
   }
   async function makeCard(e, photo) {
     const HEAD = '"Gothic A1","Malgun Gothic",sans-serif', BODY = '"IBM Plex Sans KR","Malgun Gothic",sans-serif';
-    const all = `${e.title}${e.memo}컬러다이어리오늘의끌림주조색보조색강조색월일요년${BY_ID[familyOf(keyOf(e))].label}${BY_ID[familyOf(keyOf(e))].keywords.join('')}`;
+    const all = `${e.title}${e.memo}끌리는색다이어리오늘의끌림주조색보조색강조색월일요년${BY_ID[familyOf(keyOf(e))].label}${BY_ID[familyOf(keyOf(e))].keywords.join('')}`;
     await Promise.race([Promise.all([document.fonts.load(`900 56px ${HEAD}`, all), document.fonts.load(`400 34px ${BODY}`, all), document.fonts.load(`700 26px ${BODY}`, all)]).catch(() => {}), new Promise(r => setTimeout(r, 3000))]);
     const [img, logo] = await Promise.all([loadImg(photo), loadImg('./colorm-logo.png')]);
     const W = 1080, M = 72, IN = W - M * 2, c = document.createElement('canvas'), g = c.getContext('2d');
@@ -534,7 +535,7 @@
     } catch { toast('이미지를 만들지 못했어요. 다시 눌러 주세요.'); }
   }
   const byId = id => entries.find(e => e.id === id);
-  const shareDiary = id => shareCanvas(async () => makeCard(byId(id), await Store.photo(id) || byId(id).thumb), '일기 이미지', `컬러다이어리_${byId(id).date}.png`);
+  const shareDiary = id => shareCanvas(async () => makeCard(byId(id), await Store.photo(id) || byId(id).thumb), '일기 이미지', `끌리는색다이어리_${byId(id).date}.png`);
   async function sharePalette(id) {
     const e = id ? byId(id) : { ...draft, date: draft.date || today() };
     toast('이미지를 만들고 있어요');
@@ -602,7 +603,7 @@
     if (!entries.length) return toast('아직 백업할 기록이 없어요');
     const photos = Object.fromEntries((await Store.photos()).map(p => [p.id, p.data]));
     const url = URL.createObjectURL(new Blob([JSON.stringify({ app: 'colorm-color-diary', version: 1, items: entries.map(entry => ({ entry, photo: photos[entry.id] || entry.thumb })) })], { type: 'application/json' }));
-    Object.assign(document.createElement('a'), { href: url, download: `컬러다이어리_백업_${today()}.json` }).click();
+    Object.assign(document.createElement('a'), { href: url, download: `끌리는색다이어리_백업_${today()}.json` }).click();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast(`기록 ${entries.length}장을 백업했어요`);
   }
@@ -621,7 +622,7 @@
       await Store.saveMany(add); entries = await Store.all(); sortEntries(); sheet.close(); go('#/diary');
       const bad = data.items.length - good.length;
       toast(`${add.length}장을 불러왔어요${good.length - add.length ? ` · 이미 있는 ${good.length - add.length}장은 그대로 뒀어요` : ''}${bad ? ` · ${bad}장은 읽지 못했어요` : ''}`);
-    } catch { toast('컬러다이어리 백업 파일이 아니에요'); }
+    } catch { toast('이 앱의 백업 파일이 아니에요'); }
   }
 
   // ── 누르기 ──

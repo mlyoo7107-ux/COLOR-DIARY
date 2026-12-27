@@ -19,4 +19,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('not found');
   }
-}).listen(port, () => console.log(`컬러다이어리: http://localhost:${port}`));
+}).listen(port, () => console.log(`끌리는 색 다이어리: http://localhost:${port}`));
