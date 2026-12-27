@@ -101,6 +101,9 @@ label.field { display:grid; gap:6px; font-weight:700; font-size:15px; }
 /* 리듬 */
 .seg { display:grid; grid-template-columns:1fr 1fr; background:#E5E7EB; border-radius:99px; padding:4px; }
 .seg a,.seg button { text-align:center; text-decoration:none; border-radius:99px; padding:9px; font-weight:600; color:var(--sub); }
+.seg.three { grid-template-columns:repeat(3,1fr); }
+.seg.three button { padding:9px 4px; }
+.field[hidden] { display:none; }
 .seg button { border:0; background:none; }
 .seg a[aria-current],.seg button[aria-current] { background:#fff; color:var(--ink); }
 .pager { display:flex; align-items:center; justify-content:space-between; }

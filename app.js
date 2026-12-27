@@ -441,7 +441,7 @@
     g.textAlign = 'right'; g.fillText('colorm.net', W - M - 28, y + 62);
     return c;
   }
-  // 배색 포스터: 사진 + 제목 + 컬러칩 한 장. style 'full' 사진 가득 / 'page' 여백 있는 페이지
+  // 배색 포스터: 사진 + 제목 + 컬러칩 한 장. style 'side' 사진 옆 색 블록(제목 없음) / 'full' 사진 가득 / 'page' 여백 있는 페이지
   async function makePalette(e, photo, title, style) {
     const HEAD = '"Gothic A1","Malgun Gothic",sans-serif', BODY = '"IBM Plex Sans KR","Malgun Gothic",sans-serif';
     const m = BY_ID[familyOf(keyOf(e))], words = m.keywords.join('  ·  ');
@@ -461,6 +461,26 @@
     const bandAt = (y, h) => { let x = 0; BAND.forEach(([i, p]) => { g.fillStyle = e.colors[i]; g.fillRect(x, y, W * p + 1, h); x += W * p; }); };
     const date = e.date.replaceAll('-', '. ');
 
+    if (style === 'side') {
+      // 사진 비율을 되도록 살려 적게 잘리게 함
+      const H = 1500, P = 24, GAP = 30, pw = Math.round(H * Math.max(0.667, Math.min(1.25, img.naturalWidth / img.naturalHeight))), cw = 305, x = P + pw + GAP;
+      c.width = x + cw + P; c.height = H + P * 2;
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.save(); g.beginPath(); g.rect(P, P, pw, H); g.clip(); cover(P, P, pw, H); g.restore();
+      const ch = (H - GAP * 4) / 5;
+      ORDER.forEach((i, at) => { g.fillStyle = e.colors[i]; g.fillRect(x, P + at * (ch + GAP), cw, ch); });
+      // 마지막 색 위에 한 가지 색으로 바꾼 로고
+      const lw = 170, lh = Math.round(lw * 136 / 886), l = document.createElement('canvas'), lg = l.getContext('2d');
+      l.width = 886; l.height = 136; lg.fillStyle = '#fff'; lg.fillRect(0, 0, 886, 136); lg.drawImage(logo, 38, 66, 886, 136, 0, 0, 886, 136);
+      const d = lg.getImageData(0, 0, 886, 136), ink = inkOn(e.colors[4]) === '#FFFFFF' ? [255, 255, 255] : [23, 21, 18];
+      for (let k = 0; k < d.data.length; k += 4) {
+        const a = Math.min(255, (255 - Math.min(d.data[k], d.data[k + 1], d.data[k + 2])) * 1.25);
+        d.data[k] = ink[0]; d.data[k + 1] = ink[1]; d.data[k + 2] = ink[2]; d.data[k + 3] = a;
+      }
+      lg.putImageData(d, 0, 0); g.imageSmoothingQuality = 'high'; g.globalAlpha = 0.85;
+      g.drawImage(l, x + cw - lw - 24, P + H - lh - 24, lw, lh); g.globalAlpha = 1;
+      return c;
+    }
     if (style === 'full') {
       const H = c.height = 1620; c.width = W;
       cover(0, 0, W, H);
@@ -517,16 +537,17 @@
     const e = id ? byId(id) : { ...draft, date: draft.date || today() };
     toast('이미지를 만들고 있어요');
     try {
-      const photo = id ? await Store.photo(id) || e.thumb : e.photo, img = await loadImg(photo);
-      let style = img.naturalWidth > img.naturalHeight ? 'page' : 'full', url, file, turn = 0, timer;
+      const photo = id ? await Store.photo(id) || e.thumb : e.photo;
+      let style = 'side', url, file, turn = 0, timer;
       const fallback = `${BY_ID[familyOf(keyOf(e))].keywords[0]}의 색`;
-      openSheet('배색 이미지', `<div class="seg" role="group" aria-label="이미지 모양"><button data-s="full">사진 가득</button><button data-s="page">여백 있는 페이지</button></div>
+      openSheet('배색 이미지', `<div class="seg three" role="group" aria-label="이미지 모양"><button data-s="side">색 블록</button><button data-s="full">사진 가득</button><button data-s="page">여백 페이지</button></div>
         <img class="preview" alt="저장할 배색 이미지"><label class="field">이미지 제목<input type="text" maxlength="30" placeholder="${fallback}" value="${esc(e.title)}"></label>
         <div class="btns stick"><a class="btn main">이미지 저장</a><button class="btn" id="share" hidden>공유하기</button></div><p class="fine">아이폰에서는 공유하기를 누른 뒤 ‘이미지 저장’을 골라 주세요.</p>`);
       const pic = sheet.querySelector('.preview'), input = sheet.querySelector('.field input'), save = sheet.querySelector('.stick a'), share = $('#share');
       const draw = async () => {
         const mine = ++turn;
         sheet.querySelectorAll('.seg button').forEach(b => b.dataset.s === style ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+        input.parentElement.hidden = style === 'side';
         const c = await makePalette(e, photo, input.value.trim() || fallback, style), blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.94));
         if (mine !== turn || !pic.isConnected) return; // 그 사이 모양이나 제목을 또 바꿨으면 버림
         const old = url; url = URL.createObjectURL(blob); if (old) setTimeout(() => URL.revokeObjectURL(old), 60000);
