@@ -72,10 +72,11 @@
   const order = c => [0, 2, 1, 3, 4, 5].slice(0, c.length);
   // '노랑이 가진 의미', '보라가 가진 의미': 키워드가 제목이나 그날 기분으로 읽히지 않게 색 설명임을 밝힘
   const meaningOf = m => `${m.label}${(m.label.charCodeAt(m.label.length - 1) - 0xAC00) % 28 ? '이' : '가'} 가진 의미`;
-  // 배색띠 폭(%, 저장 순서). 화면에서는 주조 60 · 강조 5 · 보조 18 · 함께 9 · 5 · 3으로 점점 줄어드는 리듬
+  // 배색띠는 칩과 순서가 다름: 주조 60 · 보조 18 · 함께1 9 · 강조 5 · 함께2 5 · 함께3 3 (areasOf는 저장 순서)
+  const bandOrder = c => [0, 1, 3, 2, 4, 5].filter(i => i < c.length);
   const areasOf = e => e.colors.length > 5 ? [60, 18, 5, 9, 5, 3] : [60, 20, 5, 10, 5];
-  const cols = (c, a) => `grid-template-columns:${order(c).map(i => `${a[i]}fr`).join(' ')}`;
-  const band = (c, a, slim) => `<div class="band ${slim ? 'slim' : ''}" style="${cols(c, a)}" role="img" aria-label="배색띠: ${order(c).map(i => `${ROLES[i]} ${a[i]}%`).join(', ')}">${order(c).map(i => `<i style="background:${c[i]}"></i>`).join('')}</div>`;
+  const cols = (c, a) => `grid-template-columns:${bandOrder(c).map(i => `${a[i]}fr`).join(' ')}`;
+  const band = (c, a, slim) => `<div class="band ${slim ? 'slim' : ''}" style="${cols(c, a)}" role="img" aria-label="배색띠: ${bandOrder(c).map(i => `${ROLES[i]} ${a[i]}%`).join(', ')}">${bandOrder(c).map(i => `<i style="background:${c[i]}"></i>`).join('')}</div>`;
   const ROLES = ['주조색', '보조색', '강조색', '함께', '함께', '함께'];
   const chips = (e, edit, a = areasOf(e)) => `<div class="chips">${order(e.colors).map(i => {
     const c = e.colors[i];
@@ -128,7 +129,7 @@
     return `${top}<section class="card stack">${livePhoto(d.photo, '고른 사진')}
         <div class="btns"><button class="btn quiet" data-act="camera">다시 촬영</button><button class="btn quiet" data-act="album">다른 사진</button></div></section>
       <section class="card stack"><div><h2>오늘의 컬러칩</h2><p class="sub">자동으로 뽑은 색이에요. 마음에 들지 않으면 바꿔 보세요.</p></div>${chips(d, true)}
-        <div><div class="band" style="${cols(d.colors, areasOf(d))}">${order(d.colors).map(i => `<button data-act="chip" data-i="${i}" style="background:${d.colors[i]}" aria-label="배색띠 ${ROLES[i]} ${d.colors[i]}, 수정하기"></button>`).join('')}</div></div>
+        <div><div class="band" style="${cols(d.colors, areasOf(d))}">${bandOrder(d.colors).map(i => `<button data-act="chip" data-i="${i}" style="background:${d.colors[i]}" aria-label="배색띠 ${ROLES[i]} ${d.colors[i]}, 수정하기"></button>`).join('')}</div></div>
         <button class="btn" data-act="chip" data-i="${d.pick}">색 수정하기</button><button class="btn quiet" data-act="palette">배색 이미지 만들기</button><button class="link" data-act="auto" ${JSON.stringify([d.colors, d.pick]) === JSON.stringify([d.auto.colors, d.auto.pick]) ? 'hidden' : ''}>처음 추출한 색으로 되돌리기</button></section>
       ${meaningCard(keyOf(d), '오늘의 끌림 컬러')}
       <section class="card stack"><label class="field">날짜<input type="date" id="fDate" value="${d.date}" max="${today()}"></label>
@@ -226,7 +227,7 @@
       ${calendar}
       ${meaningCard(best.hex, `${name} 가장 자주 끌린 색 · ${best.n}번`)}
       <section class="card stack"><h2>${name} 끌린 색 모음</h2><div class="bars">${fams.map(f => `<a class="bar" href="#/therapy/${f.f}"><span>${BY_ID[f.f].label}</span><i style="width:${Math.max(6, f.n / best.n * 100)}%;background:${f.hex}"></i><b>${f.n}번</b></a>`).join('')}</div>
-      ${pal.length === 3 ? `<div><h2 style="margin:8px 0 10px">${name}의 배색</h2>${band(pal, [60, 30, 10])}<div class="band-key"><span>주조색 60%</span><span>강조색 10%</span><span>보조색 30%</span></div></div>` : `<p class="fine">세 가지 색이 모이면 ${name}의 배색띠도 만들어져요.</p>`}</section>
+      ${pal.length === 3 ? `<div><h2 style="margin:8px 0 10px">${name}의 배색</h2>${band(pal, [60, 30, 10])}<div class="band-key"><span>주조색 60%</span><span>보조색 30%</span><span>강조색 10%</span></div></div>` : `<p class="fine">세 가지 색이 모이면 ${name}의 배색띠도 만들어져요.</p>`}</section>
       <p class="fine">${DISCLAIMER}</p>`;
   }
 
@@ -431,7 +432,7 @@
     const k = Math.max(IN / img.naturalWidth, ph / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k;
     g.drawImage(img, M + (IN - iw) / 2, y + (ph - ih) / 2, iw, ih); g.restore(); y += ph + 36;
     g.save(); box(M, y, IN, 84, 20); g.clip(); let bx = M;
-    const areas = areasOf(e); order(e.colors).forEach(i => { const w = IN * areas[i] / 100; g.fillStyle = e.colors[i]; g.fillRect(bx, y, w + 1, 84); bx += w; });
+    const areas = areasOf(e); bandOrder(e.colors).forEach(i => { const w = IN * areas[i] / 100; g.fillStyle = e.colors[i]; g.fillRect(bx, y, w + 1, 84); bx += w; });
     g.restore(); g.strokeStyle = 'rgba(23,21,18,.1)'; g.lineWidth = 2; box(M, y, IN, 84, 20); g.stroke(); y += 120;
     const n = e.colors.length, gap = 18, cw = (IN - gap * (n - 1)) / n;
     order(e.colors).forEach((i, at) => {
@@ -472,7 +473,7 @@
     const lines = (from, width) => {
       for (size = from; ; size -= 4) { g.font = `900 ${size}px ${HEAD}`; const out = wrap(g, title, width, 99); if (out.length <= 2 || size <= 44) return out.slice(0, 2); }
     };
-    const bandAt = (y, h) => { let x = 0; const areas = areasOf(e); order(e.colors).forEach(i => { const w = W * areas[i] / 100; g.fillStyle = e.colors[i]; g.fillRect(x, y, w + 1, h); x += w; }); };
+    const bandAt = (y, h) => { let x = 0; const areas = areasOf(e); bandOrder(e.colors).forEach(i => { const w = W * areas[i] / 100; g.fillStyle = e.colors[i]; g.fillRect(x, y, w + 1, h); x += w; }); };
     const date = e.date.replaceAll('-', '. ');
     // 끌림 컬러 동그라미 + '○○이 가진 의미' + 키워드. x가 없으면 가운데
     const meaning = (x, y) => {
