@@ -70,6 +70,8 @@
   // 저장은 [주조, 보조, 강조, 함께, 함께], 보여 줄 때는 주조 → 강조 → 보조 순서
   // 예전 기록은 색이 5개, 지금은 6개
   const order = c => [0, 2, 1, 3, 4, 5].slice(0, c.length);
+  // '노랑이 가진 의미', '보라가 가진 의미': 키워드가 제목이나 그날 기분으로 읽히지 않게 색 설명임을 밝힘
+  const meaningOf = m => `${m.label}${(m.label.charCodeAt(m.label.length - 1) - 0xAC00) % 28 ? '이' : '가'} 가진 의미`;
   // 배색띠 폭(%). 주조색 60 고정, 나머지 40은 사진 속 면적대로. 작성 중에는 색을 고칠 때마다 다시 계산
   const areasOf = e => e.px ? shareOf(e.px, e.colors) : e.areas?.length === e.colors.length ? e.areas : shareOf([], e.colors);
   const cols = (c, a) => `grid-template-columns:${order(c).map(i => `${a[i]}fr`).join(' ')}`;
@@ -415,7 +417,7 @@
   }
   async function makeCard(e, photo) {
     const HEAD = '"Gothic A1","Malgun Gothic",sans-serif', BODY = '"IBM Plex Sans KR","Malgun Gothic",sans-serif';
-    const all = `${e.title}${e.memo}끌리는색다이어리오늘의끌림주조색보조색강조색월일요년${BY_ID[familyOf(keyOf(e))].label}${BY_ID[familyOf(keyOf(e))].keywords.join('')}`;
+    const all = `${e.title}${e.memo}끌리는색다이어리오늘의끌림주조색보조색강조색월일요년이가진의미${BY_ID[familyOf(keyOf(e))].label}${BY_ID[familyOf(keyOf(e))].keywords.join('')}`;
     await Promise.race([Promise.all([document.fonts.load(`900 56px ${HEAD}`, all), document.fonts.load(`400 34px ${BODY}`, all), document.fonts.load(`700 26px ${BODY}`, all)]).catch(() => {}), new Promise(r => setTimeout(r, 3000))]);
     const [img, logo] = await Promise.all([loadImg(photo), loadImg('./colorm-logo.png')]);
     const W = 1080, M = 72, IN = W - M * 2, c = document.createElement('canvas'), g = c.getContext('2d');
@@ -450,7 +452,7 @@
     y += 56; const m = BY_ID[familyOf(keyOf(e))];
     g.fillStyle = '#F3F4F6'; box(M, y, IN, 104, 24); g.fill();
     g.fillStyle = keyOf(e); g.beginPath(); g.arc(M + 56, y + 52, 24, 0, 7); g.fill(); g.strokeStyle = 'rgba(23,21,18,.15)'; g.lineWidth = 2; g.stroke();
-    g.fillStyle = '#171512'; g.font = `700 30px ${BODY}`; g.fillText(m.label, M + 100, y + 63); const nw = g.measureText(m.label).width;
+    g.fillStyle = '#171512'; g.font = `700 30px ${BODY}`; g.fillText(meaningOf(m), M + 100, y + 63); const nw = g.measureText(meaningOf(m)).width;
     g.fillStyle = '#6B6660'; g.font = `400 28px ${BODY}`; g.fillText(m.keywords.join(' · '), M + 124 + nw, y + 62);
     g.textAlign = 'right'; g.fillText('colorm.net', W - M - 28, y + 62);
     return c;
@@ -459,8 +461,8 @@
   // pos: 사진에서 칸 가운데에 올 지점(u, v 0~1)과 확대(z). live면 글꼴을 기다리지 않고 바로 그림
   async function makePalette(e, { img, logo }, title, style, pos, c, live) {
     const HEAD = '"Gothic A1","Malgun Gothic",sans-serif', BODY = '"IBM Plex Sans KR","Malgun Gothic",sans-serif';
-    const m = BY_ID[familyOf(keyOf(e))], words = m.keywords.join('  ·  ');
-    if (!live) await Promise.race([Promise.all([document.fonts.load(`900 90px ${HEAD}`, title), document.fonts.load(`500 30px ${BODY}`, words + e.date), document.fonts.load(`600 24px ${BODY}`, '0123456789#ABCDEF')]).catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
+    const m = BY_ID[familyOf(keyOf(e))], words = m.keywords.join(' · '), lead = meaningOf(m);
+    if (!live) await Promise.race([Promise.all([document.fonts.load(`900 90px ${HEAD}`, title), document.fonts.load(`500 30px ${BODY}`, words + e.date), document.fonts.load(`700 26px ${BODY}`, lead), document.fonts.load(`600 24px ${BODY}`, '0123456789#ABCDEF')]).catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
     const n = e.colors.length, W = 1080, g = c.getContext('2d');
     const box = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
     const cover = (x, y, w, h) => {
@@ -476,6 +478,15 @@
     };
     const bandAt = (y, h) => { let x = 0; const areas = areasOf(e); order(e.colors).forEach(i => { const w = W * areas[i] / 100; g.fillStyle = e.colors[i]; g.fillRect(x, y, w + 1, h); x += w; }); };
     const date = e.date.replaceAll('-', '. ');
+    // 끌림 컬러 동그라미 + '○○이 가진 의미' + 키워드. x가 없으면 가운데
+    const meaning = (x, y) => {
+      g.textAlign = 'left'; g.font = `700 26px ${BODY}`; const a = g.measureText(lead).width;
+      g.font = `400 26px ${BODY}`; const b = g.measureText(words).width; x ??= (W - (40 + a + 18 + b)) / 2;
+      g.fillStyle = keyOf(e); g.beginPath(); g.arc(x + 13, y - 9, 13, 0, 7); g.fill(); g.strokeStyle = 'rgba(23,21,18,.15)'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#6B6660'; g.fillText(words, x + 40 + a + 18, y);
+      g.fillStyle = '#171512'; g.font = `700 26px ${BODY}`; g.fillText(lead, x + 40, y);
+    };
+    const rule = (x, y, w) => { g.fillStyle = '#E5E7EB'; g.fillRect(x, y, w, 2); };
 
     if (style === 'side') {
       // 전체 3:4(1200×1600). 사진은 가운데를 기준으로 채움
@@ -500,25 +511,25 @@
     if (style === 'full') {
       const H = c.height = 1620; c.width = W;
       cover(0, 0, W, H);
-      const t = lines(96, W - 144), cardY = H - 376, base = cardY - 66;
+      const t = lines(96, W - 144), cardY = H - 446, base = cardY - 66;
       const top = base - t.length * 112 - 230, shade = g.createLinearGradient(0, top, 0, H);
       shade.addColorStop(0, 'rgba(23,21,18,0)'); shade.addColorStop(0.45, 'rgba(23,21,18,.48)'); shade.addColorStop(1, 'rgba(23,21,18,.6)');
       g.fillStyle = shade; g.fillRect(0, top, W, H - top);
-      g.fillStyle = '#fff'; g.font = `500 30px ${BODY}`; g.fillText(words, 72, base);
-      g.font = `900 ${size}px ${HEAD}`; t.forEach((line, i) => g.fillText(line, 68, base - 66 - (t.length - 1 - i) * size * 1.17));
-      g.save(); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 40; g.shadowOffsetY = 12; g.fillStyle = '#fff'; box(56, cardY, W - 112, 290, 26); g.fill(); g.restore();
+      g.fillStyle = '#fff'; g.font = `900 ${size}px ${HEAD}`; t.forEach((line, i) => g.fillText(line, 68, base - (t.length - 1 - i) * size * 1.17));
+      g.save(); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 40; g.shadowOffsetY = 12; g.fillStyle = '#fff'; box(56, cardY, W - 112, 360, 26); g.fill(); g.restore();
       const w = (W - 112 - 40) / n;
       g.save(); box(76, cardY + 20, w * n, 158, 14); g.clip();
       order(e.colors).map(k => e.colors[k]).forEach((hex, i) => { g.fillStyle = hex; g.fillRect(76 + i * w, cardY + 20, w + 1, 158); }); g.restore();
       g.fillStyle = '#171512'; g.font = `600 24px ${BODY}`; g.textAlign = 'center';
       order(e.colors).map(k => e.colors[k]).forEach((hex, i) => g.fillText(hex, 76 + (i + .5) * w, cardY + 211));
-      drawLogo(80, cardY + 232, 36); g.textAlign = 'right'; g.fillStyle = '#6B6660'; g.font = `400 23px ${BODY}`; g.fillText(date, W - 80, cardY + 260);
+      rule(76, cardY + 236, W - 152); meaning(80, cardY + 281);
+      drawLogo(80, cardY + 305, 34); g.textAlign = 'right'; g.fillStyle = '#6B6660'; g.font = `400 23px ${BODY}`; g.fillText(date, W - 80, cardY + 331);
       bandAt(H - 30, 30);
       return c;
     }
     c.width = W; g.font = '10px sans-serif';
     const M = 60, IN = W - M * 2, ph = Math.round(Math.max(680, Math.min(1130, IN * img.naturalHeight / img.naturalWidth)));
-    const t = lines(84, IN - 40), R = n > 5 ? 70 : 84, cy = M + ph, H = cy + R + 60 + 90 + 104 + (t.length - 1) * size * 1.24 + 60 + 116 + 30;
+    const t = lines(84, IN - 40), R = n > 5 ? 70 : 84, cy = M + ph, H = cy + R + 60 + 90 + 104 + (t.length - 1) * size * 1.24 + 60 + 186 + 30;
     c.height = H; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
     g.save(); box(M, M, IN, ph, 24); g.clip(); cover(M, M, IN, ph); g.restore();
     const step = (IN - 60) / n; g.textAlign = 'center';
@@ -529,8 +540,8 @@
       g.fillStyle = '#6B6660'; g.font = `600 24px ${BODY}`; g.fillText(hex, x, cy + R + 46);
     });
     let y = cy + R + 60 + 90 + 40;
-    g.fillStyle = '#171512'; g.font = `900 ${size}px ${HEAD}`; t.forEach(line => { g.fillText(line, W / 2, y); y += size * 1.24; }); y += 104 - size * 1.24;
-    g.fillStyle = '#6B6660'; g.font = `500 30px ${BODY}`; g.fillText(words, W / 2, y - 30);
+    g.fillStyle = '#171512'; g.font = `900 ${size}px ${HEAD}`; t.forEach(line => { g.fillText(line, W / 2, y); y += size * 1.24; }); y -= size * 1.24;
+    rule(M, y + 74, IN); meaning(null, y + 130); g.fillStyle = '#6B6660';
     drawLogo(M, H - 30 - 74, 38); g.textAlign = 'right'; g.font = `400 24px ${BODY}`; g.fillText(date, W - M, H - 30 - 44);
     bandAt(H - 30, 30);
     return c;
@@ -556,7 +567,7 @@
       const photo = id ? await Store.photo(id) || e.thumb : e.photo;
       const [img, logo] = await Promise.all([loadImg(photo), loadImg('./colorm-logo.png')]), art = { img, logo }, pos = { u: .5, v: .5, z: 1 }, canvas = document.createElement('canvas');
       let style = 'side', url, file, turn = 0, timer;
-      const fallback = `${BY_ID[familyOf(keyOf(e))].keywords[0]}의 색`;
+      const fallback = `${BY_ID[familyOf(keyOf(e))].label}에 끌린 날`;
       openSheet('배색 이미지', `<div class="seg three" role="group" aria-label="이미지 모양"><button data-s="side">색 블록</button><button data-s="full">사진 가득</button><button data-s="page">여백 페이지</button></div>
         <div><div class="fit"><img class="preview" alt="저장할 배색 이미지" draggable="false"><canvas class="preview" hidden></canvas></div>
         <div class="fit-bar"><span>사진을 끌어 옮기고, 두 손가락이나 막대로 확대해요.</span><input type="range" min="1" max="4" step="0.01" value="1" aria-label="사진 확대"></div></div><label class="field">이미지 제목<input type="text" maxlength="30" placeholder="${fallback}" value="${esc(e.title)}"></label>
