@@ -72,16 +72,11 @@
   const order = c => [0, 2, 1, 3, 4, 5].slice(0, c.length);
   // '노랑이 가진 의미', '보라가 가진 의미': 키워드가 제목이나 그날 기분으로 읽히지 않게 색 설명임을 밝힘
   const meaningOf = m => `${m.label}${(m.label.charCodeAt(m.label.length - 1) - 0xAC00) % 28 ? '이' : '가'} 가진 의미`;
-  // 배색띠는 칩과 순서가 다름: 주조 60 · 보조 18 · 함께1 9 · 강조 5 · 함께2 5 · 함께3 3 (areasOf는 저장 순서)
-  const bandOrder = c => [0, 1, 3, 2, 4, 5].filter(i => i < c.length);
-  const areasOf = e => e.colors.length > 5 ? [60, 18, 5, 9, 5, 3] : [60, 20, 5, 10, 5];
-  const cols = (c, a) => `grid-template-columns:${bandOrder(c).map(i => `${a[i]}fr`).join(' ')}`;
-  const band = (c, a, slim) => `<div class="band ${slim ? 'slim' : ''}" style="${cols(c, a)}" role="img" aria-label="배색띠: ${bandOrder(c).map(i => `${ROLES[i]} ${a[i]}%`).join(', ')}">${bandOrder(c).map(i => `<i style="background:${c[i]}"></i>`).join('')}</div>`;
   const ROLES = ['주조색', '보조색', '강조색', '함께', '함께', '함께'];
-  const chips = (e, edit, a = areasOf(e)) => `<div class="chips">${order(e.colors).map(i => {
+  const chips = (e, edit) => `<div class="chips">${order(e.colors).map(i => {
     const c = e.colors[i];
-    const inner = `<i style="background:${c}"></i><span><b>${ROLES[i]} <small>${a[i]}%</small></b><em>${c}</em></span>`;
-    const label = `${ROLES[i]} ${a[i]}% ${c}${i === e.pick ? ', 오늘의 끌림 컬러' : ''}`;
+    const inner = `<i style="background:${c}"></i><span><b>${ROLES[i]}</b><em>${c}</em></span>`;
+    const label = `${ROLES[i]} ${c}${i === e.pick ? ', 오늘의 끌림 컬러' : ''}`;
     return edit ? `<button class="chip ${i === e.pick ? 'on' : ''}" data-act="chip" data-i="${i}" aria-label="${label}, 수정하기">${inner}</button>`
       : `<div class="chip ${i === e.pick ? 'on' : ''}" aria-label="${label}">${inner}</div>`;
   }).join('')}</div>`;
@@ -111,10 +106,10 @@
     }).join('');
     const ask = text => `<div><p class="sub">${nice(today())}</p><h2>${text}</h2></div>`;
     const hero = e ? `<section class="card stack">${ask('오늘의 색을 남겼어요')}<button class="photo" data-act="open" data-id="${e.id}"><img src="${e.thumb}" alt="오늘 기록한 사진"></button>
-        ${band(e.colors, areasOf(e))}<div><h2>${esc(e.title) || '제목 없는 하루'}</h2><p class="sub">${BY_ID[familyOf(keyOf(e))].label}에 끌린 날</p></div>
+        <div><h2>${esc(e.title) || '제목 없는 하루'}</h2><p class="sub">${BY_ID[familyOf(keyOf(e))].label}에 끌린 날</p></div>
         <div class="btns"><a class="btn main" href="#/entry/${e.id}">오늘 기록 보기</a><button class="btn" data-act="fresh">한 장 더 기록</button></div></section>`
       : `<section class="card stack">${ask('오늘은 어떤 색에 끌렸나요?')}<div class="empty-photo"><div class="fan" aria-hidden="true">${['#FF2D86', '#EE7F2D', '#F4C92B', '#4E9B5B', '#2F6FC0', '#7E55A8'].map(c => `<i style="background:${c}"></i>`).join('')}</div>
-        <p class="sub">마음이 머문 색을 찍어 올리면<br>컬러칩과 배색띠가 만들어져요.</p></div>${sourceButtons}</section>`;
+        <p class="sub">마음이 머문 색을 찍어 올리면<br>컬러칩 여섯 개가 만들어져요.</p></div>${sourceButtons}</section>`;
     return `<div class="head"><h1>끌리는 색 다이어리<b>.</b></h1><p class="sub">오늘 끌린 색으로 나를 기록해요</p></div>${hero}
       <section class="card stack"><div class="row"><h2>이번 주 나의 색</h2><a class="link" href="#/rhythm">리듬 보기</a></div><div class="week">${week}</div></section>
       <a class="hint" href="${L.selfcheck}" target="_blank" rel="noopener"><span>나에게 어울리는 색 알아보기<small>퍼스널컬러 자가진단 · 무료 4분</small></span>${icon.next}</a>${footer}`;
@@ -129,7 +124,6 @@
     return `${top}<section class="card stack">${livePhoto(d.photo, '고른 사진')}
         <div class="btns"><button class="btn quiet" data-act="camera">다시 촬영</button><button class="btn quiet" data-act="album">다른 사진</button></div></section>
       <section class="card stack"><div><h2>오늘의 컬러칩</h2><p class="sub">자동으로 뽑은 색이에요. 마음에 들지 않으면 바꿔 보세요.</p></div>${chips(d, true)}
-        <div><div class="band" style="${cols(d.colors, areasOf(d))}">${bandOrder(d.colors).map(i => `<button data-act="chip" data-i="${i}" style="background:${d.colors[i]}" aria-label="배색띠 ${ROLES[i]} ${d.colors[i]}, 수정하기"></button>`).join('')}</div></div>
         <button class="btn" data-act="chip" data-i="${d.pick}">색 수정하기</button><button class="btn quiet" data-act="palette">배색 이미지 만들기</button><button class="link" data-act="auto" ${JSON.stringify([d.colors, d.pick]) === JSON.stringify([d.auto.colors, d.auto.pick]) ? 'hidden' : ''}>처음 추출한 색으로 되돌리기</button></section>
       ${meaningCard(keyOf(d), '오늘의 끌림 컬러')}
       <section class="card stack"><label class="field">날짜<input type="date" id="fDate" value="${d.date}" max="${today()}"></label>
@@ -144,7 +138,7 @@
     if (!e) return `<div class="head"><h1>기록을 찾을 수 없어요<b>.</b></h1></div><a class="btn" href="#/diary">다이어리로 가기</a>`;
     return `<div class="head"><p class="sub">${parse(e.date).getFullYear()}년 ${nice(e.date)}</p><h1>${esc(e.title) || '제목 없는 하루'}<b>.</b></h1></div>
       <section class="card stack">${livePhoto(e.thumb, '기록한 사진', e.id)}
-      ${chips(e)}${band(e.colors, areasOf(e))}${e.memo ? `<p class="memo">${esc(e.memo)}</p>` : ''}
+      ${chips(e)}${e.memo ? `<p class="memo">${esc(e.memo)}</p>` : ''}
       <div class="btns"><button class="btn main" data-act="image" data-id="${e.id}">일기 이미지</button><button class="btn" data-act="palette" data-id="${e.id}">배색 이미지</button><button class="btn" data-act="edit" data-id="${e.id}">고치기</button><button class="btn quiet" data-act="remove" data-id="${e.id}">삭제</button></div></section>
       ${meaningCard(keyOf(e), '이날의 끌림 컬러')}<p class="fine">${DISCLAIMER}</p>`;
   }
@@ -156,7 +150,7 @@
     for (const e of entries) (groups[e.date.slice(0, 7)] ||= []).push(e);
     return `<div class="head"><h1>나의 다이어리<b>.</b></h1><p class="sub">지금까지 ${entries.length}장의 색을 모았어요.</p></div>` +
       Object.entries(groups).map(([k, list]) => `<h2 class="month">${+k.slice(0, 4)}년 ${+k.slice(5)}월</h2><div class="grid">${list.map(e =>
-        `<a class="item" href="#/entry/${e.id}"><img src="${e.thumb}" alt="" loading="lazy">${band(e.colors, areasOf(e), true)}<div><time>${nice(e.date)}</time><strong>${esc(e.title) || '제목 없는 하루'}</strong></div></a>`).join('')}</div>`).join('');
+        `<a class="item" href="#/entry/${e.id}"><img src="${e.thumb}" alt="" loading="lazy"><div><time>${nice(e.date)}</time><strong>${esc(e.title) || '제목 없는 하루'}</strong></div></a>`).join('')}</div>`).join('');
   }
 
   // ── 리듬 ──
@@ -220,14 +214,12 @@
       const diff = avg - average(prevPts), before = month ? '지난달' : '지난주';
       compare = ` ${current ? before : `그 전 ${word}`}보다 ${Math.abs(diff) < 6 ? '큰 변화 없이 비슷한 흐름이에요.' : diff > 0 ? '더 따뜻하고 활기찬 색으로 옮겨 갔어요.' : '더 차분한 색으로 옮겨 갔어요.'}`;
     }
-    const pal = fams.slice(0, 3).map(f => f.hex);
     return `${top}<section class="card stack"><div class="row"><h2>${name}의 흐름은 ${ph[0]}</h2><span class="fine">${points.length}일 기록</span></div>
         ${chart(points, days, i => month ? (i === 0 || (i + 1) % 5 === 0 ? i + 1 : '') : DOW[(i + 1) % 7])}
         <p>${ph[1]}${compare}</p><p class="fine">색의 따뜻함·선명함·밝기로 계산해 기록한 날만 이었어요. 하루에 여러 장이면 마지막 기록을 써요.</p></section>
       ${calendar}
       ${meaningCard(best.hex, `${name} 가장 자주 끌린 색 · ${best.n}번`)}
-      <section class="card stack"><h2>${name} 끌린 색 모음</h2><div class="bars">${fams.map(f => `<a class="bar" href="#/therapy/${f.f}"><span>${BY_ID[f.f].label}</span><i style="width:${Math.max(6, f.n / best.n * 100)}%;background:${f.hex}"></i><b>${f.n}번</b></a>`).join('')}</div>
-      ${pal.length === 3 ? `<div><h2 style="margin:8px 0 10px">${name}의 배색</h2>${band(pal, [60, 30, 10])}<div class="band-key"><span>주조색 60%</span><span>보조색 30%</span><span>강조색 10%</span></div></div>` : `<p class="fine">세 가지 색이 모이면 ${name}의 배색띠도 만들어져요.</p>`}</section>
+      <section class="card stack"><h2>${name} 끌린 색 모음</h2><div class="bars">${fams.map(f => `<a class="bar" href="#/therapy/${f.f}"><span>${BY_ID[f.f].label}</span><i style="width:${Math.max(6, f.n / best.n * 100)}%;background:${f.hex}"></i><b>${f.n}번</b></a>`).join('')}</div></section>
       <p class="fine">${DISCLAIMER}</p>`;
   }
 
@@ -239,7 +231,7 @@
     const mine = entries.filter(e => familyOf(keyOf(e)) === m.id);
     return `<div class="big" style="background:${m.swatch}"></div><div class="head"><h1>${m.label}<b>.</b></h1><div class="tags">${m.keywords.map(k => `<span style="background:#fff">${k}</span>`).join('')}</div></div>
       <section class="card stack"><p>${m.meaning}</p><p class="ask"><small>나에게 묻기</small>${m.reflection}</p><div><h2>생활 속에서 만나기</h2><p style="margin-top:6px">${m.use}</p></div></section>
-      ${mine.length ? `<h2>${m.label}에 끌린 날 · ${mine.length}번</h2><div class="grid">${mine.slice(0, 6).map(e => `<a class="item" href="#/entry/${e.id}"><img src="${e.thumb}" alt="" loading="lazy">${band(e.colors, areasOf(e), true)}<div><time>${nice(e.date)}</time><strong>${esc(e.title) || '제목 없는 하루'}</strong></div></a>`).join('')}</div>` : ''}
+      ${mine.length ? `<h2>${m.label}에 끌린 날 · ${mine.length}번</h2><div class="grid">${mine.slice(0, 6).map(e => `<a class="item" href="#/entry/${e.id}"><img src="${e.thumb}" alt="" loading="lazy"><div><time>${nice(e.date)}</time><strong>${esc(e.title) || '제목 없는 하루'}</strong></div></a>`).join('')}</div>` : ''}
       <a class="btn" href="#/therapy">다른 색 보기</a><p class="fine">${DISCLAIMER}</p>`;
   }
 
@@ -421,7 +413,7 @@
     g.font = `900 56px ${HEAD}`; const title = wrap(g, e.title || '제목 없는 하루', IN, 2);
     g.font = `400 34px ${BODY}`; const memo = e.memo.trim() ? wrap(g, e.memo.trim(), IN, 14) : [];
     const ph = Math.round(Math.max(IN * 0.62, Math.min(IN * 1.15, IN * img.naturalHeight / img.naturalWidth)));
-    const H = 150 + ph + 36 + 84 + 36 + 196 + 70 + title.length * 74 + (memo.length ? 26 + memo.length * 58 : 0) + 56 + 104 + 72;
+    const H = 150 + ph + 36 + 196 + 70 + title.length * 74 + (memo.length ? 26 + memo.length * 58 : 0) + 56 + 104 + 72;
     c.width = W; c.height = H;
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
     const lh = 104, lw = lh * logo.naturalWidth / logo.naturalHeight; g.drawImage(logo, M - 12, 26, lw, lh);
@@ -431,16 +423,12 @@
     g.save(); box(M, y, IN, ph, 28); g.clip();
     const k = Math.max(IN / img.naturalWidth, ph / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k;
     g.drawImage(img, M + (IN - iw) / 2, y + (ph - ih) / 2, iw, ih); g.restore(); y += ph + 36;
-    g.save(); box(M, y, IN, 84, 20); g.clip(); let bx = M;
-    const areas = areasOf(e); bandOrder(e.colors).forEach(i => { const w = IN * areas[i] / 100; g.fillStyle = e.colors[i]; g.fillRect(bx, y, w + 1, 84); bx += w; });
-    g.restore(); g.strokeStyle = 'rgba(23,21,18,.1)'; g.lineWidth = 2; box(M, y, IN, 84, 20); g.stroke(); y += 120;
     const n = e.colors.length, gap = 18, cw = (IN - gap * (n - 1)) / n;
     order(e.colors).forEach((i, at) => {
       const hex = e.colors[i], x = M + at * (cw + gap);
       g.save(); box(x, y, cw, 196, 18); g.clip(); g.fillStyle = '#fff'; g.fillRect(x, y, cw, 196); g.fillStyle = hex; g.fillRect(x, y, cw, 110); g.restore();
       g.strokeStyle = i === e.pick ? '#FF2D86' : '#E5E7EB'; g.lineWidth = i === e.pick ? 6 : 2; box(x, y, cw, 196, 18); g.stroke();
       g.fillStyle = '#171512'; g.font = `700 26px ${BODY}`; g.fillText(i === e.pick ? '끌림' : ROLES[i], x + 16, y + 147);
-      g.fillStyle = inkOn(hex); g.font = `600 24px ${BODY}`; g.textAlign = 'right'; g.fillText(`${areas[i]}%`, x + cw - 14, y + 96); g.textAlign = 'left';
       g.fillStyle = '#6B6660'; g.font = `400 24px ${BODY}`; g.fillText(hex, x + 16, y + 178);
     });
     y += 196 + 70;
@@ -473,7 +461,6 @@
     const lines = (from, width) => {
       for (size = from; ; size -= 4) { g.font = `900 ${size}px ${HEAD}`; const out = wrap(g, title, width, 99); if (out.length <= 2 || size <= 44) return out.slice(0, 2); }
     };
-    const bandAt = (y, h) => { let x = 0; const areas = areasOf(e); bandOrder(e.colors).forEach(i => { const w = W * areas[i] / 100; g.fillStyle = e.colors[i]; g.fillRect(x, y, w + 1, h); x += w; }); };
     const date = e.date.replaceAll('-', '. ');
     // 끌림 컬러 동그라미 + '○○이 가진 의미' + 키워드. x가 없으면 가운데
     const meaning = (x, y) => {
@@ -508,7 +495,7 @@
     if (style === 'full') {
       const H = c.height = 1620; c.width = W;
       cover(0, 0, W, H);
-      const t = lines(96, W - 144), cardY = H - 446, base = cardY - 66;
+      const t = lines(96, W - 144), cardY = H - 416, base = cardY - 66;
       const top = base - t.length * 112 - 230, shade = g.createLinearGradient(0, top, 0, H);
       shade.addColorStop(0, 'rgba(23,21,18,0)'); shade.addColorStop(0.45, 'rgba(23,21,18,.48)'); shade.addColorStop(1, 'rgba(23,21,18,.6)');
       g.fillStyle = shade; g.fillRect(0, top, W, H - top);
@@ -521,12 +508,11 @@
       order(e.colors).map(k => e.colors[k]).forEach((hex, i) => g.fillText(hex, 76 + (i + .5) * w, cardY + 211));
       rule(76, cardY + 236, W - 152); meaning(80, cardY + 281);
       drawLogo(80, cardY + 305, 34); g.textAlign = 'right'; g.fillStyle = '#6B6660'; g.font = `400 23px ${BODY}`; g.fillText(date, W - 80, cardY + 331);
-      bandAt(H - 30, 30);
       return c;
     }
     c.width = W; g.font = '10px sans-serif';
     const M = 60, IN = W - M * 2, ph = Math.round(Math.max(680, Math.min(1130, IN * img.naturalHeight / img.naturalWidth)));
-    const t = lines(84, IN - 40), R = n > 5 ? 70 : 84, cy = M + ph, H = cy + R + 60 + 90 + 104 + (t.length - 1) * size * 1.24 + 60 + 186 + 30;
+    const t = lines(84, IN - 40), R = n > 5 ? 70 : 84, cy = M + ph, H = cy + R + 60 + 90 + 104 + (t.length - 1) * size * 1.24 + 60 + 200;
     c.height = H; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
     g.save(); box(M, M, IN, ph, 24); g.clip(); cover(M, M, IN, ph); g.restore();
     const step = (IN - 60) / n; g.textAlign = 'center';
@@ -539,8 +525,7 @@
     let y = cy + R + 60 + 90 + 40;
     g.fillStyle = '#171512'; g.font = `900 ${size}px ${HEAD}`; t.forEach(line => { g.fillText(line, W / 2, y); y += size * 1.24; }); y -= size * 1.24;
     rule(M, y + 74, IN); meaning(null, y + 130); g.fillStyle = '#6B6660';
-    drawLogo(M, H - 30 - 74, 38); g.textAlign = 'right'; g.font = `400 24px ${BODY}`; g.fillText(date, W - M, H - 30 - 44);
-    bandAt(H - 30, 30);
+    drawLogo(M, H - 88, 38); g.textAlign = 'right'; g.font = `400 24px ${BODY}`; g.fillText(date, W - M, H - 58);
     return c;
   }
   // 만든 이미지를 보여 주고 저장·공유

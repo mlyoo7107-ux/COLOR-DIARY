@@ -49,10 +49,6 @@ main { max-width:560px; margin:0 auto; padding:26px 16px calc(120px + env(safe-a
 .tabs a[aria-current]:not(.add) svg { stroke:var(--mag); }
 .tabs .add i { width:46px; height:46px; margin-top:-20px; border-radius:50%; background:var(--mag); color:#fff; display:grid; place-items:center; box-shadow:0 0 0 5px #fff; }
 
-/* 배색띠 70·20·10 */
-.band { display:grid; height:46px; border-radius:12px; overflow:hidden; box-shadow:inset 0 0 0 1px rgba(23,21,18,.08); }
-.band.slim { height:14px; border-radius:0; box-shadow:none; }
-.band-key { display:grid; grid-template-columns:1fr auto auto; gap:16px; font-size:13px; color:var(--sub); margin-top:6px; }
 
 /* 컬러칩 */
 .chips { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
@@ -63,7 +59,6 @@ main { max-width:560px; margin:0 auto; padding:26px 16px calc(120px + env(safe-a
 .chip em { font-style:normal; color:var(--sub); font-size:11px; letter-spacing:-.05em; white-space:nowrap; }
 .chips span { padding:6px 10px 8px; font-size:14px; }
 .chips em { font-size:13px; letter-spacing:0; }
-.chip small { font-size:13px; font-weight:600; color:var(--sub); }
 .chip.on { border-color:var(--mag); box-shadow:0 0 0 2px var(--mag); }
 .chip.on::after { content:"끌림"; position:absolute; top:6px; left:6px; background:var(--mag-deep); color:#fff; font-size:11px; font-weight:700; line-height:1; padding:4px 6px; border-radius:99px; }
 
@@ -184,8 +179,6 @@ dialog::backdrop { background:rgba(23,21,18,.55); }
 @media (max-width:350px) { .chip span { padding:4px; } .chip em { font-size:10px; } h1 { font-size:26px; } }
 
 /* 색 수정 */
-.band button { border:0; padding:0; border-radius:0; }
-.band button:focus-visible { outline-offset:-4px; outline-color:var(--ink); }
 .swaps { display:grid; grid-template-columns:repeat(var(--n,6),minmax(0,1fr)); gap:6px; }
 .swaps button { border:1px solid var(--line); background:#fff; border-radius:12px; padding:0 0 6px; overflow:hidden; font-size:13px; font-weight:600; color:var(--sub); }
 .swaps i { display:block; height:40px; margin-bottom:5px; }

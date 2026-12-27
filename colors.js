@@ -178,12 +178,12 @@
       }
     }
     // 강조색은 사진 전체의 평균색에서 가장 튀는 색. 어두운 색은 뒤로 물러나 보이므로 밝거나 선명한 색을 앞세움
-    const pop = ({ lab: p }) => Math.hypot(p[0] - mean[0], 2.5 * (p[1] - mean[1]), 2.5 * (p[2] - mean[2])) * (p[0] < mean[0] ? 0.6 : 1);
+    const pop = ({ lab: p }) => Math.hypot((p[0] - mean[0]) * (p[0] < mean[0] ? 0.5 : 1), 2.5 * (p[1] - mean[1]), 2.5 * (p[2] - mean[2]));
     if (picked.length > 3) {
       const star = picked.slice(2).reduce((b, c) => pop(c) > pop(b) ? c : b), at = picked.indexOf(star);
       [picked[2], picked[at]] = [star, picked[2]];
     }
-    // '함께' 색은 사진에서 넓은 순서로 (배색띠에서도 이 순서로 좁아짐)
+    // '함께' 색은 사진에서 넓은 순서로
     picked.push(...picked.splice(3).sort((a, b) => b.n - a.n));
     // 색이 아주 적은 사진은 같은 색의 밝기 변화로 여섯 칸을 채움
     const colors = picked.map(c => toHex(labToRgb(c.lab)));
