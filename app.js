@@ -67,10 +67,13 @@
   }
 
   // ── 조각 ──
-  const band = (c, slim) => `<div class="band ${slim ? 'slim' : ''}" role="img" aria-label="배색띠: 주조색 ${c[0]}, 보조색 ${c[1]}, 강조색 ${c[2]}">${c.slice(0, 3).map(x => `<i style="background:${x}"></i>`).join('')}</div>`;
-  const bandKey = '<div class="band-key"><span>주조색 70%</span><span>보조색 20%</span><span>강조색 10%</span></div>';
+  // 저장은 [주조, 보조, 강조, 함께, 함께], 보여 줄 때는 주조 → 강조 → 보조 순서
+  const ORDER = [0, 2, 1, 3, 4], BAND = [[0, 0.7], [2, 0.1], [1, 0.2]];
+  const band = (c, slim) => `<div class="band ${slim ? 'slim' : ''}" role="img" aria-label="배색띠: 주조색 ${c[0]}, 강조색 ${c[2]}, 보조색 ${c[1]}">${BAND.map(([i]) => `<i style="background:${c[i]}"></i>`).join('')}</div>`;
+  const bandKey = '<div class="band-key"><span>주조색 70%</span><span>강조색 10%</span><span>보조색 20%</span></div>';
   const ROLES = ['주조색', '보조색', '강조색', '함께', '함께'];
-  const chips = (e, edit) => `<div class="chips">${e.colors.map((c, i) => {
+  const chips = (e, edit) => `<div class="chips">${ORDER.map(i => {
+    const c = e.colors[i];
     const inner = `<i style="background:${c}"></i><span><b>${ROLES[i]}</b><em>${c}</em></span>`;
     const label = `${ROLES[i]} ${c}${i === e.pick ? ', 오늘의 끌림 컬러' : ''}`;
     return edit ? `<button class="chip ${i === e.pick ? 'on' : ''}" data-act="chip" data-i="${i}" aria-label="${label}, 수정하기">${inner}</button>`
@@ -119,7 +122,7 @@
     return `${top}<section class="card stack">${livePhoto(d.photo, '고른 사진')}
         <div class="btns"><button class="btn quiet" data-act="camera">다시 촬영</button><button class="btn quiet" data-act="album">다른 사진</button></div></section>
       <section class="card stack"><div><h2>오늘의 컬러칩</h2><p class="sub">자동으로 뽑은 색이에요. 마음에 들지 않으면 바꿔 보세요.</p></div>${chips(d, true)}
-        <div><div class="band">${d.colors.slice(0, 3).map((c, i) => `<button data-act="chip" data-i="${i}" style="background:${c}" aria-label="배색띠 ${ROLES[i]} ${c}, 수정하기"></button>`).join('')}</div>${bandKey}</div>
+        <div><div class="band">${BAND.map(([i]) => `<button data-act="chip" data-i="${i}" style="background:${d.colors[i]}" aria-label="배색띠 ${ROLES[i]} ${d.colors[i]}, 수정하기"></button>`).join('')}</div>${bandKey}</div>
         <button class="btn" data-act="chip" data-i="${d.pick}">색 수정하기</button><button class="btn quiet" data-act="palette">배색 이미지 만들기</button><button class="link" data-act="auto" ${JSON.stringify([d.colors, d.pick]) === JSON.stringify([d.auto.colors, d.auto.pick]) ? 'hidden' : ''}>처음 추출한 색으로 되돌리기</button></section>
       ${meaningCard(keyOf(d), '오늘의 끌림 컬러')}
       <section class="card stack"><label class="field">날짜<input type="date" id="fDate" value="${d.date}" max="${today()}"></label>
@@ -291,7 +294,7 @@
   // ── 색 고치기 ──
   async function editChip(i) {
     let hex = draft.colors[i];
-    openSheet('색 수정하기', `<div class="swaps" role="group" aria-label="수정할 색 고르기">${draft.colors.map((c, k) => `<button data-k="${k}" ${k === i ? 'aria-current="true"' : ''} aria-label="${ROLES[k]} ${c}"><i style="background:${c}"></i>${ROLES[k]}</button>`).join('')}</div><div><p class="sub" style="margin-bottom:8px">사진에서 원하는 곳을 누르면 그 색을 가져와요.</p><div class="pick"><canvas></canvas><div class="loupe" hidden></div></div></div>
+    openSheet('색 수정하기', `<div class="swaps" role="group" aria-label="수정할 색 고르기">${ORDER.map(k => [draft.colors[k], k]).map(([c, k]) => `<button data-k="${k}" ${k === i ? 'aria-current="true"' : ''} aria-label="${ROLES[k]} ${c}"><i style="background:${c}"></i>${ROLES[k]}</button>`).join('')}</div><div><p class="sub" style="margin-bottom:8px">사진에서 원하는 곳을 누르면 그 색을 가져와요.</p><div class="pick"><canvas></canvas><div class="loupe" hidden></div></div></div>
       <div class="edit"><input type="color" aria-label="색 직접 고르기" value="${hex}"><input type="text" aria-label="색상 코드" maxlength="7" spellcheck="false" value="${hex}"></div>
       <p id="editName" class="sub"></p>
       <div class="btns"><button class="btn main" id="useColor">수정 완료</button><button class="btn" id="setPick">오늘의 끌림 컬러로</button></div>
@@ -417,11 +420,11 @@
     const k = Math.max(IN / img.naturalWidth, ph / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k;
     g.drawImage(img, M + (IN - iw) / 2, y + (ph - ih) / 2, iw, ih); g.restore(); y += ph + 36;
     g.save(); box(M, y, IN, 84, 20); g.clip(); let bx = M;
-    [0.7, 0.2, 0.1].forEach((p, i) => { g.fillStyle = e.colors[i]; g.fillRect(bx, y, IN * p + 1, 84); bx += IN * p; });
+    BAND.forEach(([i, p]) => { g.fillStyle = e.colors[i]; g.fillRect(bx, y, IN * p + 1, 84); bx += IN * p; });
     g.restore(); g.strokeStyle = 'rgba(23,21,18,.1)'; g.lineWidth = 2; box(M, y, IN, 84, 20); g.stroke(); y += 120;
     const gap = 18, cw = (IN - gap * 4) / 5;
-    e.colors.forEach((hex, i) => {
-      const x = M + i * (cw + gap);
+    ORDER.forEach((i, at) => {
+      const hex = e.colors[i], x = M + at * (cw + gap);
       g.save(); box(x, y, cw, 196, 18); g.clip(); g.fillStyle = '#fff'; g.fillRect(x, y, cw, 196); g.fillStyle = hex; g.fillRect(x, y, cw, 110); g.restore();
       g.strokeStyle = i === e.pick ? '#FF2D86' : '#E5E7EB'; g.lineWidth = i === e.pick ? 6 : 2; box(x, y, cw, 196, 18); g.stroke();
       g.fillStyle = '#171512'; g.font = `700 26px ${BODY}`; g.fillText(i === e.pick ? '끌림' : ROLES[i], x + 16, y + 147);
@@ -455,7 +458,7 @@
     const lines = (from, width) => {
       for (size = from; ; size -= 4) { g.font = `900 ${size}px ${HEAD}`; const out = wrap(g, title, width, 99); if (out.length <= 2 || size <= 44) return out.slice(0, 2); }
     };
-    const bandAt = (y, h) => { let x = 0; [0.7, 0.2, 0.1].forEach((p, i) => { g.fillStyle = e.colors[i]; g.fillRect(x, y, W * p + 1, h); x += W * p; }); };
+    const bandAt = (y, h) => { let x = 0; BAND.forEach(([i, p]) => { g.fillStyle = e.colors[i]; g.fillRect(x, y, W * p + 1, h); x += W * p; }); };
     const date = e.date.replaceAll('-', '. ');
 
     if (style === 'full') {
@@ -470,9 +473,9 @@
       g.save(); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 40; g.shadowOffsetY = 12; g.fillStyle = '#fff'; box(56, cardY, W - 112, 290, 26); g.fill(); g.restore();
       const w = (W - 112 - 40) / 5;
       g.save(); box(76, cardY + 20, w * 5, 158, 14); g.clip();
-      e.colors.forEach((hex, i) => { g.fillStyle = hex; g.fillRect(76 + i * w, cardY + 20, w + 1, 158); }); g.restore();
+      ORDER.map(k => e.colors[k]).forEach((hex, i) => { g.fillStyle = hex; g.fillRect(76 + i * w, cardY + 20, w + 1, 158); }); g.restore();
       g.fillStyle = '#171512'; g.font = `600 24px ${BODY}`; g.textAlign = 'center';
-      e.colors.forEach((hex, i) => g.fillText(hex, 76 + (i + .5) * w, cardY + 211));
+      ORDER.map(k => e.colors[k]).forEach((hex, i) => g.fillText(hex, 76 + (i + .5) * w, cardY + 211));
       drawLogo(80, cardY + 232, 36); g.textAlign = 'right'; g.fillStyle = '#6B6660'; g.font = `400 23px ${BODY}`; g.fillText(date, W - 80, cardY + 260);
       bandAt(H - 30, 30);
       return c;
@@ -483,7 +486,7 @@
     c.height = H; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
     g.save(); box(M, M, IN, ph, 24); g.clip(); cover(M, M, IN, ph); g.restore();
     const step = (IN - 60) / 5; g.textAlign = 'center';
-    e.colors.forEach((hex, i) => {
+    ORDER.map(k => e.colors[k]).forEach((hex, i) => {
       const x = M + 30 + step * (i + .5);
       g.fillStyle = '#fff'; g.beginPath(); g.arc(x, cy, R + 9, 0, 7); g.fill();
       g.fillStyle = hex; g.beginPath(); g.arc(x, cy, R, 0, 7); g.fill(); g.strokeStyle = 'rgba(23,21,18,.1)'; g.lineWidth = 2; g.stroke();
