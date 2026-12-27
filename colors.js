@@ -110,7 +110,7 @@
   }
   const phaseOf = e => e >= 62 ? 'up' : e >= 42 ? 'mid' : 'down';
 
-  // 사진 픽셀 → 대표색 5개. [0]주조색 [1]보조색 [2]강조색 [3][4]함께 보이는 색
+  // 사진 픽셀 → 대표색 6개. [0]주조색 [1]보조색 [2]강조색 [3][4][5]함께 보이는 색
   function extract(imageData) {
     const d = imageData.data, px = [];
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 127) px.push(rgbToLab([d[i], d[i + 1], d[i + 2]]));
@@ -167,15 +167,15 @@
     if (list.length) {
       // 강조색과 나머지는 '선명하면서 이미 뽑힌 색과 다른 색'부터
       const score = c => chroma(c.lab) + 2 * Math.min(...picked.map(p => hueDist(p.lab, c.lab))) + Math.min(c.n, 0.15) * 0.6;
-      while (list.length && picked.length < 5) {
+      while (list.length && picked.length < 6) {
         const next = list.reduce((b, c) => score(c) > score(b) ? c : b);
         list.splice(list.indexOf(next), 1);
         picked.push(next);
       }
     }
-    // 색이 아주 적은 사진은 같은 색의 밝기 변화로 다섯 칸을 채움
+    // 색이 아주 적은 사진은 같은 색의 밝기 변화로 여섯 칸을 채움
     const colors = picked.map(c => toHex(labToRgb(c.lab)));
-    for (let step = 1; colors.length < 5; step++) {
+    for (let step = 1; colors.length < 6; step++) {
       const [L, a, b] = main.lab;
       const shift = Math.ceil(step / 2) * 0.12 * (step % 2 ? 1 : -1) * (L > 0.75 ? -1 : 1);
       const hex = toHex(labToRgb([Math.max(0.12, Math.min(0.97, L + shift)), a, b]));

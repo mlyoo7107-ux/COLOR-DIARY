@@ -68,11 +68,12 @@
 
   // ── 조각 ──
   // 저장은 [주조, 보조, 강조, 함께, 함께], 보여 줄 때는 주조 → 강조 → 보조 순서
-  const ORDER = [0, 2, 1, 3, 4], BAND = [[0, 0.7], [2, 0.1], [1, 0.2]];
+  // 예전 기록은 색이 5개, 지금은 6개
+  const order = c => [0, 2, 1, 3, 4, 5].slice(0, c.length), BAND = [[0, 0.7], [2, 0.1], [1, 0.2]];
   const band = (c, slim) => `<div class="band ${slim ? 'slim' : ''}" role="img" aria-label="배색띠: 주조색 ${c[0]}, 강조색 ${c[2]}, 보조색 ${c[1]}">${BAND.map(([i]) => `<i style="background:${c[i]}"></i>`).join('')}</div>`;
   const bandKey = '<div class="band-key"><span>주조색 70%</span><span>강조색 10%</span><span>보조색 20%</span></div>';
-  const ROLES = ['주조색', '보조색', '강조색', '함께', '함께'];
-  const chips = (e, edit) => `<div class="chips">${ORDER.map(i => {
+  const ROLES = ['주조색', '보조색', '강조색', '함께', '함께', '함께'];
+  const chips = (e, edit) => `<div class="chips ${e.colors.length > 5 ? 'six' : ''}">${order(e.colors).map(i => {
     const c = e.colors[i];
     const inner = `<i style="background:${c}"></i><span><b>${ROLES[i]}</b><em>${c}</em></span>`;
     const label = `${ROLES[i]} ${c}${i === e.pick ? ', 오늘의 끌림 컬러' : ''}`;
@@ -295,7 +296,7 @@
   // ── 색 고치기 ──
   async function editChip(i) {
     let hex = draft.colors[i];
-    openSheet('색 수정하기', `<div class="swaps" role="group" aria-label="수정할 색 고르기">${ORDER.map(k => [draft.colors[k], k]).map(([c, k]) => `<button data-k="${k}" ${k === i ? 'aria-current="true"' : ''} aria-label="${ROLES[k]} ${c}"><i style="background:${c}"></i>${ROLES[k]}</button>`).join('')}</div><div><p class="sub" style="margin-bottom:8px">사진에서 원하는 곳을 누르면 그 색을 가져와요.</p><div class="pick"><canvas></canvas><div class="loupe" hidden></div></div></div>
+    openSheet('색 수정하기', `<div class="swaps" style="--n:${draft.colors.length}" role="group" aria-label="수정할 색 고르기">${order(draft.colors).map(k => [draft.colors[k], k]).map(([c, k]) => `<button data-k="${k}" ${k === i ? 'aria-current="true"' : ''} aria-label="${ROLES[k]} ${c}"><i style="background:${c}"></i>${ROLES[k]}</button>`).join('')}</div><div><p class="sub" style="margin-bottom:8px">사진에서 원하는 곳을 누르면 그 색을 가져와요.</p><div class="pick"><canvas></canvas><div class="loupe" hidden></div></div></div>
       <div class="edit"><input type="color" aria-label="색 직접 고르기" value="${hex}"><input type="text" aria-label="색상 코드" maxlength="7" spellcheck="false" value="${hex}"></div>
       <p id="editName" class="sub"></p>
       <div class="btns"><button class="btn main" id="useColor">수정 완료</button><button class="btn" id="setPick">오늘의 끌림 컬러로</button></div>
@@ -423,8 +424,8 @@
     g.save(); box(M, y, IN, 84, 20); g.clip(); let bx = M;
     BAND.forEach(([i, p]) => { g.fillStyle = e.colors[i]; g.fillRect(bx, y, IN * p + 1, 84); bx += IN * p; });
     g.restore(); g.strokeStyle = 'rgba(23,21,18,.1)'; g.lineWidth = 2; box(M, y, IN, 84, 20); g.stroke(); y += 120;
-    const gap = 18, cw = (IN - gap * 4) / 5;
-    ORDER.forEach((i, at) => {
+    const n = e.colors.length, gap = 18, cw = (IN - gap * (n - 1)) / n;
+    order(e.colors).forEach((i, at) => {
       const hex = e.colors[i], x = M + at * (cw + gap);
       g.save(); box(x, y, cw, 196, 18); g.clip(); g.fillStyle = '#fff'; g.fillRect(x, y, cw, 196); g.fillStyle = hex; g.fillRect(x, y, cw, 110); g.restore();
       g.strokeStyle = i === e.pick ? '#FF2D86' : '#E5E7EB'; g.lineWidth = i === e.pick ? 6 : 2; box(x, y, cw, 196, 18); g.stroke();
@@ -448,7 +449,7 @@
     const HEAD = '"Gothic A1","Malgun Gothic",sans-serif', BODY = '"IBM Plex Sans KR","Malgun Gothic",sans-serif';
     const m = BY_ID[familyOf(keyOf(e))], words = m.keywords.join('  ·  ');
     if (!live) await Promise.race([Promise.all([document.fonts.load(`900 90px ${HEAD}`, title), document.fonts.load(`500 30px ${BODY}`, words + e.date), document.fonts.load(`600 24px ${BODY}`, '0123456789#ABCDEF')]).catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
-    const W = 1080, g = c.getContext('2d');
+    const n = e.colors.length, W = 1080, g = c.getContext('2d');
     const box = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
     const cover = (x, y, w, h) => {
       const k = Math.max(w / img.naturalWidth, h / img.naturalHeight) * pos.z, iw = img.naturalWidth * k, ih = img.naturalHeight * k;
@@ -470,12 +471,12 @@
       c.width = 1200; c.height = 1600;
       g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
       g.save(); g.beginPath(); g.rect(P, P, pw, H); g.clip(); cover(P, P, pw, H); g.restore();
-      const ch = (H - GAP * 4) / 5;
-      ORDER.forEach((i, at) => { g.fillStyle = e.colors[i]; g.fillRect(x, P + at * (ch + GAP), cw, ch); });
+      const ch = (H - GAP * (n - 1)) / n;
+      order(e.colors).forEach((i, at) => { g.fillStyle = e.colors[i]; g.fillRect(x, P + at * (ch + GAP), cw, ch); });
       // 마지막 색 위에 한 가지 색으로 바꾼 로고
       const lw = 150, lh = Math.round(lw * 136 / 886), l = document.createElement('canvas'), lg = l.getContext('2d');
       l.width = 886; l.height = 136; lg.fillStyle = '#fff'; lg.fillRect(0, 0, 886, 136); lg.drawImage(logo, 38, 66, 886, 136, 0, 0, 886, 136);
-      const d = lg.getImageData(0, 0, 886, 136), ink = inkOn(e.colors[4]) === '#FFFFFF' ? [255, 255, 255] : [23, 21, 18];
+      const d = lg.getImageData(0, 0, 886, 136), ink = inkOn(e.colors[n - 1]) === '#FFFFFF' ? [255, 255, 255] : [23, 21, 18];
       for (let k = 0; k < d.data.length; k += 4) {
         const a = Math.min(255, (255 - Math.min(d.data[k], d.data[k + 1], d.data[k + 2])) * 1.25);
         d.data[k] = ink[0]; d.data[k + 1] = ink[1]; d.data[k + 2] = ink[2]; d.data[k + 3] = a;
@@ -494,22 +495,22 @@
       g.fillStyle = '#fff'; g.font = `500 30px ${BODY}`; g.fillText(words, 72, base);
       g.font = `900 ${size}px ${HEAD}`; t.forEach((line, i) => g.fillText(line, 68, base - 66 - (t.length - 1 - i) * size * 1.17));
       g.save(); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 40; g.shadowOffsetY = 12; g.fillStyle = '#fff'; box(56, cardY, W - 112, 290, 26); g.fill(); g.restore();
-      const w = (W - 112 - 40) / 5;
-      g.save(); box(76, cardY + 20, w * 5, 158, 14); g.clip();
-      ORDER.map(k => e.colors[k]).forEach((hex, i) => { g.fillStyle = hex; g.fillRect(76 + i * w, cardY + 20, w + 1, 158); }); g.restore();
+      const w = (W - 112 - 40) / n;
+      g.save(); box(76, cardY + 20, w * n, 158, 14); g.clip();
+      order(e.colors).map(k => e.colors[k]).forEach((hex, i) => { g.fillStyle = hex; g.fillRect(76 + i * w, cardY + 20, w + 1, 158); }); g.restore();
       g.fillStyle = '#171512'; g.font = `600 24px ${BODY}`; g.textAlign = 'center';
-      ORDER.map(k => e.colors[k]).forEach((hex, i) => g.fillText(hex, 76 + (i + .5) * w, cardY + 211));
+      order(e.colors).map(k => e.colors[k]).forEach((hex, i) => g.fillText(hex, 76 + (i + .5) * w, cardY + 211));
       drawLogo(80, cardY + 232, 36); g.textAlign = 'right'; g.fillStyle = '#6B6660'; g.font = `400 23px ${BODY}`; g.fillText(date, W - 80, cardY + 260);
       bandAt(H - 30, 30);
       return c;
     }
     c.width = W; g.font = '10px sans-serif';
     const M = 60, IN = W - M * 2, ph = Math.round(Math.max(680, Math.min(1130, IN * img.naturalHeight / img.naturalWidth)));
-    const t = lines(84, IN - 40), R = 84, cy = M + ph, H = cy + R + 60 + 90 + 104 + (t.length - 1) * size * 1.24 + 60 + 116 + 30;
+    const t = lines(84, IN - 40), R = n > 5 ? 70 : 84, cy = M + ph, H = cy + R + 60 + 90 + 104 + (t.length - 1) * size * 1.24 + 60 + 116 + 30;
     c.height = H; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
     g.save(); box(M, M, IN, ph, 24); g.clip(); cover(M, M, IN, ph); g.restore();
-    const step = (IN - 60) / 5; g.textAlign = 'center';
-    ORDER.map(k => e.colors[k]).forEach((hex, i) => {
+    const step = (IN - 60) / n; g.textAlign = 'center';
+    order(e.colors).map(k => e.colors[k]).forEach((hex, i) => {
       const x = M + 30 + step * (i + .5);
       g.fillStyle = '#fff'; g.beginPath(); g.arc(x, cy, R + 9, 0, 7); g.fill();
       g.fillStyle = hex; g.beginPath(); g.arc(x, cy, R, 0, 7); g.fill(); g.strokeStyle = 'rgba(23,21,18,.1)'; g.lineWidth = 2; g.stroke();
@@ -611,8 +612,8 @@
   const isPhoto = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
   function clean({ entry: e, photo } = {}) {
     if (!e || !/^[\w-]{1,64}$/.test(e.id) || !/^\d{4}-\d{2}-\d{2}$/.test(e.date) || ymd(parse(e.date)) !== e.date) return null;
-    if (!Array.isArray(e.colors) || e.colors.length !== 5 || !e.colors.every(isHex) || !isPhoto(photo) || !isPhoto(e.thumb)) return null;
-    return { photo, entry: { id: e.id, date: e.date, colors: e.colors, pick: [0, 1, 2, 3, 4].includes(e.pick) ? e.pick : 0, title: String(e.title || '').slice(0, 40), memo: String(e.memo || '').slice(0, 1000), thumb: e.thumb, createdAt: +e.createdAt || 0 } };
+    if (!Array.isArray(e.colors) || ![5, 6].includes(e.colors.length) || !e.colors.every(isHex) || !isPhoto(photo) || !isPhoto(e.thumb)) return null;
+    return { photo, entry: { id: e.id, date: e.date, colors: e.colors, pick: e.colors[e.pick] && Number.isInteger(e.pick) ? e.pick : 0, title: String(e.title || '').slice(0, 40), memo: String(e.memo || '').slice(0, 1000), thumb: e.thumb, createdAt: +e.createdAt || 0 } };
   }
   async function restore(file) {
     try {
