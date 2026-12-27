@@ -84,6 +84,8 @@
       <a class="link" href="#/therapy/${m.id}">${m.label} 더 알아보기</a></section>`;
   }
   const sourceButtons = `<div class="btns"><button class="btn main" data-act="camera">${icon.camera}사진 촬영</button><button class="btn" data-act="album">${icon.album}사진첩</button></div>`;
+  const livePhoto = (src, alt, id) => `<div class="photo live"><div class="stage"><img ${id ? 'id="full"' : ''} src="${src}" alt="${alt}" draggable="false"></div>
+    <div class="ctl"><button data-z="0.67" aria-label="작게">−</button><button data-z="1.5" aria-label="크게">+</button><button data-act="zoom" ${id ? `data-id="${id}"` : ''}>크게 보기</button></div></div>`;
   const linkRow = ([name, note, href]) => `<a href="${href}" target="_blank" rel="noopener"><span>${name}${note ? `<small>${note}</small>` : ''}</span>${icon.next}</a>`;
   const footer = `<footer><a href="${L.home}" target="_blank" rel="noopener"><img src="./colorm-logo.png" alt="COLOR·M 홈페이지"></a>
     <div class="social"><a href="${L.home}" target="_blank" rel="noopener">홈페이지</a><a href="${L.blog}" target="_blank" rel="noopener">블로그</a><a href="${L.insta}" target="_blank" rel="noopener">인스타그램</a><a href="${L.youtube}" target="_blank" rel="noopener">유튜브</a></div>
@@ -114,10 +116,11 @@
     const d = draft;
     const top = `<div class="head"><h1>${d.id ? '기록 고치기' : '오늘의 색을 담아요'}<b>.</b></h1></div>`;
     if (!d.photo) return `${top}<section class="card stack"><div class="empty-photo"><p class="sub">끌리는 색이 담긴 사진 한 장을 골라 주세요.</p></div>${sourceButtons}</section>`;
-    return `${top}<section class="card stack"><button class="photo" data-act="zoom"><img src="${d.photo}" alt="고른 사진"><span>크게 보기</span></button>
+    return `${top}<section class="card stack">${livePhoto(d.photo, '고른 사진')}
         <div class="btns"><button class="btn quiet" data-act="camera">다시 촬영</button><button class="btn quiet" data-act="album">다른 사진</button></div></section>
-      <section class="card stack"><div><h2>오늘의 컬러칩</h2><p class="sub">칩을 누르면 색을 고치거나 끌림 컬러를 바꿀 수 있어요.</p></div>${chips(d, true)}
-        <div>${band(d.colors)}${bandKey}</div><button class="link" data-act="auto" ${JSON.stringify([d.colors, d.pick]) === JSON.stringify([d.auto.colors, d.auto.pick]) ? 'hidden' : ''}>처음 추출한 색으로 되돌리기</button></section>
+      <section class="card stack"><div><h2>오늘의 컬러칩</h2><p class="sub">자동으로 뽑은 색이에요. 마음에 들지 않으면 바꿔 보세요.</p></div>${chips(d, true)}
+        <div><div class="band">${d.colors.slice(0, 3).map((c, i) => `<button data-act="chip" data-i="${i}" style="background:${c}" aria-label="배색띠 ${ROLES[i]} ${c}, 수정하기"></button>`).join('')}</div>${bandKey}</div>
+        <button class="btn" data-act="chip" data-i="${d.pick}">색 수정하기</button><button class="btn quiet" data-act="palette">컬러칩·배색띠 이미지 저장</button><button class="link" data-act="auto" ${JSON.stringify([d.colors, d.pick]) === JSON.stringify([d.auto.colors, d.auto.pick]) ? 'hidden' : ''}>처음 추출한 색으로 되돌리기</button></section>
       ${meaningCard(keyOf(d), '오늘의 끌림 컬러')}
       <section class="card stack"><label class="field">날짜<input type="date" id="fDate" value="${d.date}" max="${today()}"></label>
         <label class="field">제목<input type="text" id="fTitle" maxlength="40" placeholder="예: 비 온 뒤의 초록" value="${esc(d.title)}"></label>
@@ -130,9 +133,9 @@
     const e = entries.find(x => x.id === id);
     if (!e) return `<div class="head"><h1>기록을 찾을 수 없어요<b>.</b></h1></div><a class="btn" href="#/diary">다이어리로 가기</a>`;
     return `<div class="head"><p class="sub">${parse(e.date).getFullYear()}년 ${nice(e.date)}</p><h1>${esc(e.title) || '제목 없는 하루'}<b>.</b></h1></div>
-      <section class="card stack"><button class="photo" data-act="zoom" data-id="${e.id}"><img id="full" src="${e.thumb}" alt="기록한 사진"><span>크게 보기</span></button>
+      <section class="card stack">${livePhoto(e.thumb, '기록한 사진', e.id)}
       ${chips(e)}<div>${band(e.colors)}${bandKey}</div>${e.memo ? `<p class="memo">${esc(e.memo)}</p>` : ''}
-      <div class="btns"><button class="btn main" data-act="image" data-id="${e.id}">이미지로 저장</button><button class="btn" data-act="edit" data-id="${e.id}">고치기</button><button class="btn quiet" data-act="remove" data-id="${e.id}">삭제</button></div></section>
+      <div class="btns"><button class="btn main" data-act="image" data-id="${e.id}">일기 이미지 저장</button><button class="btn" data-act="palette" data-id="${e.id}">배색 이미지 저장</button><button class="btn" data-act="edit" data-id="${e.id}">고치기</button><button class="btn quiet" data-act="remove" data-id="${e.id}">삭제</button></div></section>
       ${meaningCard(keyOf(e), '이날의 끌림 컬러')}<p class="fine">${DISCLAIMER}</p>`;
   }
 
@@ -238,6 +241,10 @@
     const name = pages[page] ? page : 'today';
     view.innerHTML = pages[name](arg);
     document.querySelectorAll('.tabs a').forEach(a => a.dataset.tab === (name === 'entry' ? 'diary' : name) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    view.querySelectorAll('.photo.live').forEach(p => {
+      const zoom = zoomable(p.querySelector('.stage'), true);
+      p.querySelector('.ctl').onclick = ev => { const z = ev.target.dataset.z; if (z) zoom(+z); };
+    });
     if (lastHash !== location.hash) { scrollTo(0, 0); if (lastHash !== null) view.focus({ preventScroll: true }); lastHash = location.hash; }
     if (name === 'entry' && arg) Store.photo(arg).then(p => { const img = $('#full'); if (p && img && location.hash.endsWith(arg)) img.src = p; }).catch(() => {});
   }
@@ -284,19 +291,25 @@
   // ── 색 고치기 ──
   async function editChip(i) {
     let hex = draft.colors[i];
-    openSheet(`${ROLES[i]} 고치기`, `<div><p class="sub" style="margin-bottom:8px">사진에서 원하는 곳을 누르면 그 색을 가져와요.</p><div class="pick"><canvas></canvas><div class="loupe" hidden></div></div></div>
+    openSheet('색 수정하기', `<div class="swaps" role="group" aria-label="수정할 색 고르기">${draft.colors.map((c, k) => `<button data-k="${k}" ${k === i ? 'aria-current="true"' : ''} aria-label="${ROLES[k]} ${c}"><i style="background:${c}"></i>${ROLES[k]}</button>`).join('')}</div><div><p class="sub" style="margin-bottom:8px">사진에서 원하는 곳을 누르면 그 색을 가져와요.</p><div class="pick"><canvas></canvas><div class="loupe" hidden></div></div></div>
       <div class="edit"><input type="color" aria-label="색 직접 고르기" value="${hex}"><input type="text" aria-label="색상 코드" maxlength="7" spellcheck="false" value="${hex}"></div>
       <p id="editName" class="sub"></p>
-      <div class="btns"><button class="btn main" id="useColor">이 색으로 바꾸기</button><button class="btn" id="setPick">오늘의 끌림 컬러로</button></div>
+      <div class="btns"><button class="btn main" id="useColor">수정 완료</button><button class="btn" id="setPick">오늘의 끌림 컬러로</button></div>
       ${i ? '<button class="link" id="setMain">이 색을 주조색 자리로 옮기기</button>' : ''}`);
     const [color, text] = sheet.querySelectorAll('.edit input'), box = sheet.querySelector('.pick'), cv = box.querySelector('canvas'), loupe = box.querySelector('.loupe');
+    const now = sheet.querySelector('.swaps [aria-current] i');
     const set = (v, from) => {
       hex = v.toUpperCase(); if (from !== color) color.value = hex.toLowerCase(); if (from !== text) text.value = hex;
-      $('#editName').textContent = `${BY_ID[familyOf(hex)].label} 계열의 색이에요.`;
+      now.style.background = hex; $('#editName').textContent = `${BY_ID[familyOf(hex)].label} 계열의 색이에요.`;
     };
     set(hex);
     color.oninput = () => set(color.value, color);
     text.oninput = () => { const v = text.value.trim().replace(/^#?/, '#'); if (isHex(v)) set(v, text); };
+    // 다른 칸으로 옮겨 가면 지금 칸에서 고친 색은 그대로 적용
+    sheet.querySelector('.swaps').onclick = ev => {
+      const k = ev.target.closest('button')?.dataset.k; if (k === undefined || +k === i) return;
+      draft.colors[i] = hex; render(); editChip(+k);
+    };
     const commit = pick => { draft.colors[i] = hex; if (pick) draft.pick = i; sheet.close(); render(); };
     $('#useColor').onclick = () => commit(false);
     $('#setPick').onclick = () => { commit(true); toast('오늘의 끌림 컬러로 정했어요'); };
@@ -321,23 +334,26 @@
     cv.onpointermove = ev => { if (cv.hasPointerCapture(ev.pointerId)) take(ev); };
   }
 
-  // ── 사진 확대: 두 손가락 · 휠 · 두 번 누르기 · 버튼 ──
-  function openViewer(src) {
-    viewer.innerHTML = `<div class="stage"><img src="${src}" alt="크게 본 사진" draggable="false"></div><div class="tools"><button data-z="0.67" aria-label="작게">−</button><button data-z="1.5" aria-label="크게">+</button><button data-z="0">원래대로</button><button data-z="x">닫기</button></div>`;
-    const stage = viewer.querySelector('.stage'), img = stage.querySelector('img'), pts = new Map();
+  // ── 사진 확대: 두 손가락 · 휠 · 두 번 누르기 · 버튼, 확대한 뒤에는 끌어서 이동 ──
+  // inline: 화면 속 사진. 확대 전에는 한 손가락 동작과 휠을 화면 스크롤에 양보함
+  function zoomable(stage, inline) {
+    const img = stage.querySelector('img'), pts = new Map();
     let s = 1, x = 0, y = 0, lastTap = 0, moved = 0;
     const paint = () => {
       const mx = Math.max(0, (img.offsetWidth * s - stage.clientWidth) / 2), my = Math.max(0, (img.offsetHeight * s - stage.clientHeight) / 2);
       x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y));
+      if (inline && s === 1) x = y = 0;
       img.style.transform = `translate(${x}px,${y}px) scale(${s})`;
+      stage.classList.toggle('zoomed', s > 1);
     };
     // 손가락(커서)이 있는 지점을 기준으로 확대
-    const zoom = (k, cx = innerWidth / 2, cy = innerHeight / 2) => {
-      const n = Math.max(1, Math.min(8, s * k)), f = n / s, dx = cx - innerWidth / 2, dy = cy - innerHeight / 2;
-      x = dx - (dx - x) * f; y = dy - (dy - y) * f; s = n; paint();
+    const zoom = (k, cx, cy) => {
+      const b = stage.getBoundingClientRect(), mx = b.left + b.width / 2, my = b.top + b.height / 2;
+      const n = Math.max(1, Math.min(8, s * k)), f = n / s, dx = (cx ?? mx) - mx, dy = (cy ?? my) - my;
+      x = dx - (dx - x) * f; y = dy - (dy - y) * f; s = n < 1.02 ? 1 : n; paint();
     };
     const info = () => { const [a, b] = [...pts.values()]; return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) } : { x: a.x, y: a.y, d: 0 }; };
-    stage.onpointerdown = e => { stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) moved = 0; else moved = 99; };
+    stage.onpointerdown = e => { stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = pts.size === 1 ? 0 : 99; };
     stage.onpointermove = e => {
       if (!pts.has(e.pointerId) || pts.size > 2) return;
       const a = info(); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const b = info();
@@ -350,7 +366,17 @@
         if (e.timeStamp - lastTap < 320) { zoom(s > 1.05 ? 0 : 2.5, e.clientX, e.clientY); lastTap = 0; } else lastTap = e.timeStamp;
       }
     };
-    stage.onwheel = e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.002), e.clientX, e.clientY); };
+    stage.addEventListener('wheel', e => {
+      if (inline && s === 1 && !e.ctrlKey) return;
+      e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.002), e.clientX, e.clientY);
+    }, { passive: false });
+    // 두 손가락이 닿으면 화면 스크롤로 넘어가지 않게 막음
+    stage.addEventListener('touchmove', e => { if (e.cancelable && (e.touches.length > 1 || s > 1)) e.preventDefault(); }, { passive: false });
+    return zoom;
+  }
+  function openViewer(src) {
+    viewer.innerHTML = `<div class="stage"><img src="${src}" alt="크게 본 사진" draggable="false"></div><div class="tools"><button data-z="0.67" aria-label="작게">−</button><button data-z="1.5" aria-label="크게">+</button><button data-z="0">원래대로</button><button data-z="x">닫기</button></div>`;
+    const zoom = zoomable(viewer.querySelector('.stage'));
     viewer.querySelector('.tools').onclick = e => { const z = e.target.dataset.z; if (z === 'x') viewer.close(); else if (z !== undefined) zoom(+z); };
     viewer.showModal();
   }
@@ -412,19 +438,46 @@
     g.textAlign = 'right'; g.fillText('colorm.net', W - M - 28, y + 62);
     return c;
   }
-  async function shareImage(id) {
-    const e = entries.find(x => x.id === id); if (!e) return;
+  // 컬러칩과 배색띠만 담은 정사각형 이미지
+  async function makePalette(e) {
+    const BODY = '"IBM Plex Sans KR","Malgun Gothic",sans-serif', S = 1080, M = 72, IN = S - M * 2;
+    await Promise.race([Promise.all([400, 700].map(w => document.fonts.load(`${w} 28px ${BODY}`, '주조색보조강함께년월일요화수목금토0123456789#ABCDEF%'))).catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
+    const logo = await loadImg('./colorm-logo.png'), c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = c.height = S; g.fillStyle = '#fff'; g.fillRect(0, 0, S, S);
+    const box = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
+    g.drawImage(logo, M - 12, 34, 104 * logo.naturalWidth / logo.naturalHeight, 104);
+    g.fillStyle = '#6B6660'; g.font = `400 28px ${BODY}`; g.textAlign = 'right'; if (e.date) g.fillText(`${e.date.slice(0, 4)}년 ${nice(e.date)}`, S - M, 98); g.textAlign = 'left';
+    const by = 176, bh = 400; let x = M;
+    g.save(); box(M, by, IN, bh, 28); g.clip();
+    [0.7, 0.2, 0.1].forEach((p, i) => { g.fillStyle = e.colors[i]; g.fillRect(x, by, IN * p + 1, bh); x += IN * p; });
+    g.restore(); g.strokeStyle = 'rgba(23,21,18,.1)'; g.lineWidth = 2; box(M, by, IN, bh, 28); g.stroke();
+    g.fillStyle = '#171512'; g.font = `700 28px ${BODY}`; g.fillText('주조색 70%', M, by + bh + 50);
+    g.textAlign = 'right'; g.fillText('강조색 10%', S - M, by + bh + 50); g.fillText('보조색 20%', S - M - 172, by + bh + 50); g.textAlign = 'left';
+    const y = 684, h = 324, gap = 18, w = (IN - gap * 4) / 5;
+    e.colors.forEach((hex, i) => {
+      const cx = M + i * (w + gap);
+      g.save(); box(cx, y, w, h, 20); g.clip(); g.fillStyle = '#fff'; g.fillRect(cx, y, w, h); g.fillStyle = hex; g.fillRect(cx, y, w, h - 104); g.restore();
+      g.strokeStyle = '#E5E7EB'; g.lineWidth = 2; box(cx, y, w, h, 20); g.stroke();
+      g.fillStyle = '#171512'; g.font = `700 28px ${BODY}`; g.fillText(ROLES[i], cx + 18, y + h - 60);
+      g.fillStyle = '#6B6660'; g.font = `400 26px ${BODY}`; g.fillText(hex, cx + 18, y + h - 24);
+    });
+    return c;
+  }
+  // 만든 이미지를 보여 주고 저장·공유
+  async function shareCanvas(make, heading, name) {
     toast('이미지를 만들고 있어요');
     try {
-      const c = await makeCard(e, await Store.photo(id) || e.thumb);
-      const blob = await new Promise(ok => c.toBlob(ok, 'image/png')), url = URL.createObjectURL(blob);
-      const file = new File([blob], `컬러다이어리_${e.date}.png`, { type: 'image/png' });
-      const can = navigator.canShare?.({ files: [file] });
-      openSheet('이미지로 저장', `<img class="preview" src="${url}" alt="저장할 다이어리 이미지"><div class="btns"><a class="btn main" href="${url}" download="${file.name}">이미지 저장</a>${can ? '<button class="btn" id="share">공유하기</button>' : ''}</div><p class="fine">아이폰에서는 공유하기를 누른 뒤 ‘이미지 저장’을 골라 주세요.</p>`);
+      const c = await make(), blob = await new Promise(ok => c.toBlob(ok, 'image/png')), url = URL.createObjectURL(blob);
+      const file = new File([blob], name, { type: 'image/png' }), can = navigator.canShare?.({ files: [file] });
+      openSheet(heading, `<div class="btns"><a class="btn main" href="${url}" download="${file.name}">이미지 저장</a>${can ? '<button class="btn" id="share">공유하기</button>' : ''}</div><img class="preview" src="${url}" alt="저장할 이미지"><p class="fine">아이폰에서는 공유하기를 누른 뒤 ‘이미지 저장’을 골라 주세요.</p>`);
+      $('#toast').classList.remove('show');
       if (can) $('#share').onclick = () => navigator.share({ files: [file] }).catch(err => { if (err.name !== 'AbortError') toast('공유하지 못했어요. 이미지 저장을 눌러 주세요.'); });
       sheet.addEventListener('close', () => setTimeout(() => URL.revokeObjectURL(url), 60000), { once: true });
     } catch { toast('이미지를 만들지 못했어요. 다시 눌러 주세요.'); }
   }
+  const byId = id => entries.find(e => e.id === id);
+  const shareDiary = id => shareCanvas(async () => makeCard(byId(id), await Store.photo(id) || byId(id).thumb), '일기 이미지', `컬러다이어리_${byId(id).date}.png`);
+  const sharePalette = id => { const e = id ? byId(id) : draft; return shareCanvas(() => makePalette(e), '컬러칩·배색띠 이미지', `컬러배색_${e.date || today()}.png`); };
 
   // ── 백업 ──
   async function backup() {
@@ -463,7 +516,7 @@
     auto: () => { draft.colors = [...draft.auto.colors]; draft.pick = draft.auto.pick; render(); },
     zoom: async b => openViewer(b.dataset.id ? await Store.photo(b.dataset.id).catch(() => null) || entries.find(e => e.id === b.dataset.id).thumb : draft.photo),
     shift: b => { const n = +b.dataset.n; rhythmAt = location.hash.includes('month') ? new Date(rhythmAt.getFullYear(), rhythmAt.getMonth() + n, 1) : addDays(rhythmAt, 7 * n); render(); },
-    image: b => shareImage(b.dataset.id),
+    image: b => shareDiary(b.dataset.id), palette: b => sharePalette(b.dataset.id),
     edit: async b => {
       const e = entries.find(x => x.id === b.dataset.id);
       if (draft && !draft.id && draft.photo && !confirm('작성 중인 새 기록이 있어요. 지우고 이 기록을 고칠까요?')) return;
