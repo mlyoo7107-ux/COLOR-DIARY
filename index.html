@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>컬러다이어리 | COLOR·M</title>
+<meta name="description" content="오늘 끌린 색을 사진으로 남기면 컬러칩과 배색띠가 만들어지는 컬러테라피 다이어리">
+<meta name="theme-color" content="#FFFFFF">
+<!-- 링크 공유 미리보기. 실제 올리는 주소가 다르면 아래 두 주소를 바꾸고, 이미지를 바꾸면 ?v= 숫자를 올려 캐시 갱신 -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="COLOR·M">
+<meta property="og:title" content="컬러다이어리 | COLOR·M">
+<meta property="og:description" content="오늘 끌린 색으로 쓰는 하루 한 장, 나의 컬러 바이오리듬">
+<meta property="og:url" content="https://mlyoo7107-ux.github.io/COLOR-DIARY/">
+<meta property="og:image" content="https://mlyoo7107-ux.github.io/COLOR-DIARY/og-image.png?v=1">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<meta name="apple-mobile-web-app-title" content="컬러다이어리">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@700;900&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="https://colorm.net" target="_blank" rel="noopener"><img src="./colorm-logo.png" alt="COLOR·M 홈페이지"></a>
+  <button class="menu" data-act="menu" aria-label="COLOR.M 링크와 백업 메뉴">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+</header>
+<main id="view" tabindex="-1"></main>
+<nav class="tabs" aria-label="메뉴">
+  <a href="#/today" data-tab="today"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>오늘</a>
+  <a href="#/rhythm" data-tab="rhythm"><svg viewBox="0 0 24 24"><path d="M3 14c3 0 3-8 6-8s3 12 6 12 3-8 6-8"/></svg>리듬</a>
+  <a href="#/new" data-tab="new" class="add"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>기록하기</a>
+  <a href="#/diary" data-tab="diary"><svg viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg>다이어리</a>
+  <a href="#/therapy" data-tab="therapy"><svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5"/><circle cx="15" cy="9" r="5"/><circle cx="12" cy="15" r="5"/></svg>컬러 의미</a>
+</nav>
+<input type="file" id="camera" accept="image/*" capture="environment" hidden>
+<input type="file" id="album" accept="image/*" hidden>
+<input type="file" id="restore" accept="application/json,.json" hidden>
+<dialog id="sheet"></dialog>
+<dialog id="viewer" aria-label="사진 크게 보기"></dialog>
+<div id="toast" role="status"></div>
+<script src="./colors.js"></script>
+<script src="./store.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
