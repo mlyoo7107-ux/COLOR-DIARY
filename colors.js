@@ -199,6 +199,17 @@
     return { colors, pick };
   }
 
+  // 컬러칩에 쓰는 짧은 색 이름. 같은 계열은 밝기로 구별
+  function nameOf(hex) {
+    const f = familyOf(hex), { L, C, h } = lch(hex);
+    if (f === 'white' || f === 'black') return BY_ID[f].label;
+    if (L > 0.86 && C > 0.012 && C < 0.08 && h > 55 && h < 115) return '크림색';
+    if (f === 'yellow' && L < 0.68) return '올리브색';
+    if (f === 'blue' && L < 0.4) return '남색';
+    if (f === 'brown' || (f === 'gray' && C > 0.012 && h > 20 && h < 95 && L < 0.8)) return L > 0.74 ? '베이지' : L > 0.6 ? '연한 갈색' : L < 0.47 ? '어두운 갈색' : '갈색';
+    const [light, dark] = f === 'gray' ? [0.78, 0.5] : f === 'yellow' ? [0.93, 0.72] : f === 'pink' ? [0.84, 0.6] : [0.78, 0.48];
+    return `${L > light ? '연한 ' : L < dark ? '어두운 ' : ''}${BY_ID[f].label}`;
+  }
   const inkOn = hex => lch(hex).L > 0.68 ? '#171512' : '#FFFFFF';
-  window.Colors = { MEANINGS, BY_ID, isHex, toHex, familyOf, energyOf, phaseOf, extract, inkOn };
+  window.Colors = { MEANINGS, BY_ID, isHex, toHex, familyOf, energyOf, phaseOf, extract, inkOn, nameOf };
 })();

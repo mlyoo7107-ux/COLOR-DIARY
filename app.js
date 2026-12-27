@@ -1,5 +1,5 @@
 (() => {
-  const { MEANINGS, BY_ID, isHex, toHex, familyOf, energyOf, phaseOf, extract, inkOn } = window.Colors;
+  const { MEANINGS, BY_ID, isHex, toHex, familyOf, energyOf, phaseOf, extract, inkOn, nameOf } = window.Colors;
   const $ = s => document.querySelector(s);
   const view = $('#view'), sheet = $('#sheet'), viewer = $('#viewer');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -72,11 +72,10 @@
   const order = c => [0, 2, 1, 3, 4, 5].slice(0, c.length);
   // '노랑이 가진 의미', '보라가 가진 의미': 키워드가 제목이나 그날 기분으로 읽히지 않게 색 설명임을 밝힘
   const meaningOf = m => `${m.label}${(m.label.charCodeAt(m.label.length - 1) - 0xAC00) % 28 ? '이' : '가'} 가진 의미`;
-  const ROLES = ['주조색', '보조색', '강조색', '함께', '함께', '함께'];
   const chips = (e, edit) => `<div class="chips">${order(e.colors).map(i => {
     const c = e.colors[i];
-    const inner = `<i style="background:${c}"></i><span><b>${ROLES[i]}</b><em>${c}</em></span>`;
-    const label = `${ROLES[i]} ${c}${i === e.pick ? ', 오늘의 끌림 컬러' : ''}`;
+    const inner = `<i style="background:${c}"></i><span><b>${nameOf(c)}</b><em>${c}</em></span>`;
+    const label = `${nameOf(c)} ${c}${i === e.pick ? ', 오늘의 끌림 컬러' : ''}`;
     return edit ? `<button class="chip ${i === e.pick ? 'on' : ''}" data-act="chip" data-i="${i}" aria-label="${label}, 수정하기">${inner}</button>`
       : `<div class="chip ${i === e.pick ? 'on' : ''}" aria-label="${label}">${inner}</div>`;
   }).join('')}</div>`;
@@ -123,7 +122,7 @@
     if (!d.photo) return `${top}<section class="card stack"><div class="empty-photo"><p class="sub">끌리는 색이 담긴 사진 한 장을 골라 주세요.</p></div>${sourceButtons}</section>`;
     return `${top}<section class="card stack">${livePhoto(d.photo, '고른 사진')}
         <div class="btns"><button class="btn quiet" data-act="camera">다시 촬영</button><button class="btn quiet" data-act="album">다른 사진</button></div></section>
-      <section class="card stack"><div><h2>오늘의 컬러칩</h2><p class="sub">자동으로 뽑은 색이에요. 마음에 들지 않으면 바꿔 보세요.</p></div>${chips(d, true)}
+      <section class="card stack"><div><h2>오늘의 컬러칩</h2><p class="sub">마음에 들지 않는 색은 눌러서 바꿔 보세요. 분홍 테두리가 오늘의 끌림 컬러예요.</p></div>${chips(d, true)}
         <button class="btn" data-act="chip" data-i="${d.pick}">색 수정하기</button><button class="btn quiet" data-act="palette">배색 이미지 만들기</button><button class="link" data-act="auto" ${JSON.stringify([d.colors, d.pick]) === JSON.stringify([d.auto.colors, d.auto.pick]) ? 'hidden' : ''}>처음 추출한 색으로 되돌리기</button></section>
       ${meaningCard(keyOf(d), '오늘의 끌림 컬러')}
       <section class="card stack"><label class="field">날짜<input type="date" id="fDate" value="${d.date}" max="${today()}"></label>
@@ -293,11 +292,11 @@
   // ── 색 고치기 ──
   async function editChip(i) {
     let hex = draft.colors[i];
-    openSheet('색 수정하기', `<div class="swaps" style="--n:${draft.colors.length}" role="group" aria-label="수정할 색 고르기">${order(draft.colors).map(k => [draft.colors[k], k]).map(([c, k]) => `<button data-k="${k}" ${k === i ? 'aria-current="true"' : ''} aria-label="${ROLES[k]} ${c}"><i style="background:${c}"></i>${ROLES[k]}</button>`).join('')}</div><div><p class="sub" style="margin-bottom:8px">사진에서 원하는 곳을 누르면 그 색을 가져와요.</p><div class="pick"><canvas></canvas><div class="loupe" hidden></div></div></div>
+    openSheet('색 수정하기', `<div class="swaps" style="--n:${draft.colors.length}" role="group" aria-label="수정할 색 고르기">${order(draft.colors).map(k => [draft.colors[k], k]).map(([c, k]) => `<button data-k="${k}" ${k === i ? 'aria-current="true"' : ''} aria-label="${nameOf(c)} ${c}"><i style="background:${c}"></i></button>`).join('')}</div><div><p class="sub" style="margin-bottom:8px">사진에서 원하는 곳을 누르면 그 색을 가져와요.</p><div class="pick"><canvas></canvas><div class="loupe" hidden></div></div></div>
       <div class="edit"><input type="color" aria-label="색 직접 고르기" value="${hex}"><input type="text" aria-label="색상 코드" maxlength="7" spellcheck="false" value="${hex}"></div>
       <p id="editName" class="sub"></p>
       <div class="btns"><button class="btn main" id="useColor">수정 완료</button><button class="btn" id="setPick">오늘의 끌림 컬러로</button></div>
-      ${i ? '<button class="link" id="setMain">이 색을 주조색 자리로 옮기기</button>' : ''}`);
+      ${i ? '<button class="link" id="setMain">이 색을 맨 앞으로 옮기기</button>' : ''}`);
     const [color, text] = sheet.querySelectorAll('.edit input'), box = sheet.querySelector('.pick'), cv = box.querySelector('canvas'), loupe = box.querySelector('.loupe');
     const now = sheet.querySelector('.swaps [aria-current] i');
     const set = (v, from) => {
@@ -406,7 +405,7 @@
   }
   async function makeCard(e, photo) {
     const HEAD = '"Gothic A1","Malgun Gothic",sans-serif', BODY = '"IBM Plex Sans KR","Malgun Gothic",sans-serif';
-    const all = `${e.title}${e.memo}끌리는색다이어리오늘의끌림주조색보조색강조색월일요년이가진의미${BY_ID[familyOf(keyOf(e))].label}${BY_ID[familyOf(keyOf(e))].keywords.join('')}`;
+    const all = `${e.title}${e.memo}끌리는색다이어리오늘의끌림월일요년이가진의미${BY_ID[familyOf(keyOf(e))].label}${BY_ID[familyOf(keyOf(e))].keywords.join('')}${e.colors.map(nameOf).join('')}`;
     await Promise.race([Promise.all([document.fonts.load(`900 56px ${HEAD}`, all), document.fonts.load(`400 34px ${BODY}`, all), document.fonts.load(`700 26px ${BODY}`, all)]).catch(() => {}), new Promise(r => setTimeout(r, 3000))]);
     const [img, logo] = await Promise.all([loadImg(photo), loadImg('./colorm-logo.png')]);
     const W = 1080, M = 72, IN = W - M * 2, c = document.createElement('canvas'), g = c.getContext('2d');
@@ -428,8 +427,8 @@
       const hex = e.colors[i], x = M + at * (cw + gap);
       g.save(); box(x, y, cw, 196, 18); g.clip(); g.fillStyle = '#fff'; g.fillRect(x, y, cw, 196); g.fillStyle = hex; g.fillRect(x, y, cw, 110); g.restore();
       g.strokeStyle = i === e.pick ? '#FF2D86' : '#E5E7EB'; g.lineWidth = i === e.pick ? 6 : 2; box(x, y, cw, 196, 18); g.stroke();
-      g.fillStyle = '#171512'; g.font = `700 26px ${BODY}`; g.fillText(i === e.pick ? '끌림' : ROLES[i], x + 16, y + 147);
-      g.fillStyle = '#6B6660'; g.font = `400 24px ${BODY}`; g.fillText(hex, x + 16, y + 178);
+      g.fillStyle = '#171512'; g.font = `700 ${n > 5 ? 22 : 26}px ${BODY}`; g.fillText(nameOf(hex), x + 14, y + 147);
+      g.fillStyle = '#6B6660'; g.font = `400 24px ${BODY}`; g.fillText(hex, x + 14, y + 178);
     });
     y += 196 + 70;
     g.fillStyle = '#171512'; g.font = `900 56px ${HEAD}`; title.forEach(t => { g.fillText(t, M, y + 40); y += 74; });
