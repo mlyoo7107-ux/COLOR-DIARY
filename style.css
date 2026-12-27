@@ -190,3 +190,13 @@ dialog::backdrop { background:rgba(23,21,18,.55); }
 .pick canvas { max-height:32dvh; }
 .preview { min-height:120px; background:var(--canvas); }
 .stick { position:sticky; bottom:0; background:#fff; padding:10px 0; }
+
+/* 배색 이미지: 사진 위치 맞추기 */
+.fit { position:relative; cursor:grab; user-select:none; -webkit-user-select:none; touch-action:none; }
+.fit:active { cursor:grabbing; }
+.fit .preview { display:block; width:100%; }
+.fit canvas { position:absolute; inset:0; height:100%; }
+.fit canvas[hidden] { display:none; }
+.fit-bar { display:grid; gap:4px; margin-top:10px; font-size:15px; color:var(--sub); }
+.fit-bar input { width:100%; height:44px; margin:0; accent-color:var(--pink,#FF2D86); }
+.stick.wait { opacity:.5; pointer-events:none; }

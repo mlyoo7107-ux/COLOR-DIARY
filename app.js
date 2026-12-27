@@ -442,16 +442,18 @@
     return c;
   }
   // 배색 포스터: 사진 + 제목 + 컬러칩 한 장. style 'side' 사진 옆 색 블록(제목 없음) / 'full' 사진 가득 / 'page' 여백 있는 페이지
-  async function makePalette(e, photo, title, style) {
+  // pos: 사진에서 칸 가운데에 올 지점(u, v 0~1)과 확대(z). live면 글꼴을 기다리지 않고 바로 그림
+  async function makePalette(e, { img, logo }, title, style, pos, c, live) {
     const HEAD = '"Gothic A1","Malgun Gothic",sans-serif', BODY = '"IBM Plex Sans KR","Malgun Gothic",sans-serif';
     const m = BY_ID[familyOf(keyOf(e))], words = m.keywords.join('  ·  ');
-    await Promise.race([Promise.all([document.fonts.load(`900 90px ${HEAD}`, title), document.fonts.load(`500 30px ${BODY}`, words + e.date), document.fonts.load(`600 24px ${BODY}`, '0123456789#ABCDEF')]).catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
-    const [img, logo] = await Promise.all([loadImg(photo), loadImg('./colorm-logo.png')]);
-    const W = 1080, c = document.createElement('canvas'), g = c.getContext('2d');
+    if (!live) await Promise.race([Promise.all([document.fonts.load(`900 90px ${HEAD}`, title), document.fonts.load(`500 30px ${BODY}`, words + e.date), document.fonts.load(`600 24px ${BODY}`, '0123456789#ABCDEF')]).catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
+    const W = 1080, g = c.getContext('2d');
     const box = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
     const cover = (x, y, w, h) => {
-      const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k;
-      g.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+      const k = Math.max(w / img.naturalWidth, h / img.naturalHeight) * pos.z, iw = img.naturalWidth * k, ih = img.naturalHeight * k;
+      const hold = (n, a) => Math.max(a, Math.min(1 - a, n)); // 사진 끝이 칸 안으로 들어오지 않게
+      pos.u = hold(pos.u, w / 2 / iw); pos.v = hold(pos.v, h / 2 / ih); pos.iw = iw; pos.ih = ih; pos.cx = x + w / 2; pos.cy = y + h / 2;
+      g.drawImage(img, x + w / 2 - pos.u * iw, y + h / 2 - pos.v * ih, iw, ih);
     };
     const drawLogo = (x, y, h) => g.drawImage(logo, 38, 66, 886, 214, x, y, h * 886 / 214, h); // 로고 둘레 여백은 잘라 냄
     let size; // 제목이 두 줄을 넘으면 자르지 않고 글자를 줄임
@@ -538,22 +540,54 @@
     toast('이미지를 만들고 있어요');
     try {
       const photo = id ? await Store.photo(id) || e.thumb : e.photo;
+      const [img, logo] = await Promise.all([loadImg(photo), loadImg('./colorm-logo.png')]), art = { img, logo }, pos = { u: .5, v: .5, z: 1 }, canvas = document.createElement('canvas');
       let style = 'side', url, file, turn = 0, timer;
       const fallback = `${BY_ID[familyOf(keyOf(e))].keywords[0]}의 색`;
       openSheet('배색 이미지', `<div class="seg three" role="group" aria-label="이미지 모양"><button data-s="side">색 블록</button><button data-s="full">사진 가득</button><button data-s="page">여백 페이지</button></div>
-        <img class="preview" alt="저장할 배색 이미지"><label class="field">이미지 제목<input type="text" maxlength="30" placeholder="${fallback}" value="${esc(e.title)}"></label>
+        <div><div class="fit"><img class="preview" alt="저장할 배색 이미지" draggable="false"><canvas class="preview" hidden></canvas></div>
+        <div class="fit-bar"><span>사진을 끌어 옮기고, 두 손가락이나 막대로 확대해요.</span><input type="range" min="1" max="4" step="0.01" value="1" aria-label="사진 확대"></div></div><label class="field">이미지 제목<input type="text" maxlength="30" placeholder="${fallback}" value="${esc(e.title)}"></label>
         <div class="btns stick"><a class="btn main">이미지 저장</a><button class="btn" id="share" hidden>공유하기</button></div><p class="fine">아이폰에서는 공유하기를 누른 뒤 ‘이미지 저장’을 골라 주세요.</p>`);
       const pic = sheet.querySelector('.preview'), input = sheet.querySelector('.field input'), save = sheet.querySelector('.stick a'), share = $('#share');
+      const fit = sheet.querySelector('.fit'), over = fit.querySelector('canvas'), stick = sheet.querySelector('.stick'), fingers = new Map();
+      const text = () => input.value.trim() || fallback;
       const draw = async () => {
-        const mine = ++turn;
+        const mine = ++turn; stick.classList.add('wait'); // 새 그림이 준비될 때까지 예전 그림이 저장되지 않게
         sheet.querySelectorAll('.seg button').forEach(b => b.dataset.s === style ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
         input.parentElement.hidden = style === 'side';
-        const c = await makePalette(e, photo, input.value.trim() || fallback, style), blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.94));
+        const c = canvas; await makePalette(e, art, text(), style, pos, c);
+        if (mine !== turn) return;
+        const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.94));
         if (mine !== turn || !pic.isConnected) return; // 그 사이 모양이나 제목을 또 바꿨으면 버림
         const old = url; url = URL.createObjectURL(blob); if (old) setTimeout(() => URL.revokeObjectURL(old), 60000);
         file = new File([blob], `컬러배색_${e.date}.jpg`, { type: 'image/jpeg' });
         pic.src = save.href = url; save.download = file.name; share.hidden = !navigator.canShare?.({ files: [file] });
+        await pic.decode().catch(() => {});
+        if (mine === turn && !fingers.size) { over.hidden = true; stick.classList.remove('wait'); }
       };
+      // 손가락을 움직이는 동안은 위에 겹친 캔버스에 바로 그리고, 떼면 저장할 이미지를 만듦
+      let frame = 0, moved = false;
+      const live = () => { frame ||= requestAnimationFrame(() => { frame = 0; if (over.isConnected && moved) { makePalette(e, art, text(), style, pos, over, true); over.hidden = false; } }); };
+      const range = sheet.querySelector('.fit-bar input');
+      const start = () => { if (!moved) { moved = true; turn++; stick.classList.add('wait'); } };
+      // (x, y)에 있던 사진 부분이 그 자리에 머물도록 확대
+      const zoom = (z, x = pos.cx, y = pos.cy) => {
+        const was = pos.z; pos.z = Math.max(1, Math.min(4, z)); range.value = pos.z;
+        const fx = (x - pos.cx) / pos.iw, fy = (y - pos.cy) / pos.ih, grow = pos.z / was;
+        pos.u += fx - fx / grow; pos.v += fy - fy / grow; pos.iw *= grow; pos.ih *= grow;
+      };
+      const shape = () => { const p = [...fingers.values()]; return { x: p.reduce((n, q) => n + q[0], 0) / p.length, y: p.reduce((n, q) => n + q[1], 0) / p.length, d: p.length > 1 ? Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) : 0 }; };
+      fit.onpointerdown = ev => { if (ev.button || fingers.size > 1) return; fingers.set(ev.pointerId, [ev.clientX, ev.clientY]); try { fit.setPointerCapture(ev.pointerId); } catch {} };
+      fit.onpointermove = ev => {
+        if (!fingers.has(ev.pointerId)) return;
+        const a = shape(); fingers.set(ev.pointerId, [ev.clientX, ev.clientY]); const b = shape(), k = pic.naturalWidth / pic.clientWidth;
+        start(); const at = pic.getBoundingClientRect();
+        if (a.d && b.d) zoom(pos.z * b.d / a.d, (a.x - at.left) * k, (a.y - at.top) * k);
+        pos.u -= (b.x - a.x) * k / pos.iw; pos.v -= (b.y - a.y) * k / pos.ih; live();
+      };
+      const lift = ev => { if (fingers.delete(ev.pointerId) && !fingers.size && moved) { moved = false; redraw(); } };
+      fit.onpointerup = fit.onpointercancel = lift;
+      range.oninput = () => { start(); zoom(+range.value); live(); };
+      range.onchange = () => { moved = false; redraw(); };
       const redraw = () => draw().catch(() => toast('이미지를 만들지 못했어요. 다시 눌러 주세요.'));
       sheet.querySelector('.seg').onclick = ev => { if (ev.target.dataset.s) { style = ev.target.dataset.s; redraw(); } };
       input.oninput = () => { clearTimeout(timer); timer = setTimeout(redraw, 350); };
