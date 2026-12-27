@@ -301,9 +301,9 @@
     sheet.scrollTop = 0;
   }
   function openMenu() {
-    openSheet('COLOR.M', LINK_GROUPS.map(([t, ls]) => `<div><p class="fine"><b>${t}</b></p><div class="links">${ls.map(linkRow).join('')}</div></div>`).join('') +
-      `<div class="stack"><div><h2>내 기록 백업</h2><p class="fine">기록은 이 기기의 브라우저에만 있어요. 휴대폰을 바꾸거나 방문 기록을 지우기 전에 파일로 보관해 주세요.</p></div>
-      <div class="btns"><button class="btn" data-act="backup">백업 파일 저장</button><button class="btn" data-act="restore">백업 불러오기</button></div></div>`);
+    openSheet('COLOR.M', LINK_GROUPS.map(([t, ls]) => `<section class="group"><h3>${t}</h3><div class="links">${ls.map(linkRow).join('')}</div></section>`).join('') +
+      `<section class="group stack"><div><h3>내 기록 백업</h3><p class="fine">기록은 이 기기의 브라우저에만 있어요. 휴대폰을 바꾸거나 방문 기록을 지우기 전에 파일로 보관해 주세요.</p></div>
+      <div class="btns"><button class="btn" data-act="backup">백업 파일 저장</button><button class="btn" data-act="restore">백업 불러오기</button></div></section>`);
   }
 
   // ── 색 고치기 ──
