@@ -1,5 +1,5 @@
 (() => {
-  const { MEANINGS, BY_ID, isHex, toHex, familyOf, energyOf, phaseOf, extract, inkOn, labsOf, shareOf } = window.Colors;
+  const { MEANINGS, BY_ID, isHex, toHex, familyOf, energyOf, phaseOf, extract, inkOn } = window.Colors;
   const $ = s => document.querySelector(s);
   const view = $('#view'), sheet = $('#sheet'), viewer = $('#viewer');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -72,8 +72,8 @@
   const order = c => [0, 2, 1, 3, 4, 5].slice(0, c.length);
   // '노랑이 가진 의미', '보라가 가진 의미': 키워드가 제목이나 그날 기분으로 읽히지 않게 색 설명임을 밝힘
   const meaningOf = m => `${m.label}${(m.label.charCodeAt(m.label.length - 1) - 0xAC00) % 28 ? '이' : '가'} 가진 의미`;
-  // 배색띠 폭(%). 주조색 60 고정, 나머지 40은 사진 속 면적대로. 작성 중에는 색을 고칠 때마다 다시 계산
-  const areasOf = e => e.px ? shareOf(e.px, e.colors) : e.areas?.length === e.colors.length ? e.areas : shareOf([], e.colors);
+  // 배색띠 폭(%, 저장 순서). 화면에서는 주조 60 · 강조 5 · 보조 18 · 함께 9 · 5 · 3으로 점점 줄어드는 리듬
+  const areasOf = e => e.colors.length > 5 ? [60, 18, 5, 9, 5, 3] : [60, 20, 5, 10, 5];
   const cols = (c, a) => `grid-template-columns:${order(c).map(i => `${a[i]}fr`).join(' ')}`;
   const band = (c, a, slim) => `<div class="band ${slim ? 'slim' : ''}" style="${cols(c, a)}" role="img" aria-label="배색띠: ${order(c).map(i => `${ROLES[i]} ${a[i]}%`).join(', ')}">${order(c).map(i => `<i style="background:${c[i]}"></i>`).join('')}</div>`;
   const ROLES = ['주조색', '보조색', '강조색', '함께', '함께', '함께'];
@@ -269,25 +269,16 @@
     g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
     return c;
   }
-  async function pixelsOf(src) {
-    const c = fit(await loadImg(src), 120);
-    return labsOf(c.getContext('2d').getImageData(0, 0, c.width, c.height));
-  }
-  // 면적을 저장하지 않던 때의 기록은 작은 사진으로 계산해 채움
-  async function fillAreas(list) {
-    for (const e of list) if (!e.areas) try { e.areas = shareOf(await pixelsOf(e.thumb), e.colors); } catch { /* 기본 비율로 보여 줌 */ }
-    return list;
-  }
   async function usePhoto(file) {
     const token = ++photoToken, url = URL.createObjectURL(file);
     toast('사진에서 색을 찾고 있어요');
     try {
       const img = await loadImg(url), small = fit(img, 120);
-      const pixels = small.getContext('2d').getImageData(0, 0, small.width, small.height), found = extract(pixels);
+      const found = extract(small.getContext('2d').getImageData(0, 0, small.width, small.height));
       const photo = fit(img, 1400).toDataURL('image/jpeg', 0.86), thumb = fit(img, 480).toDataURL('image/jpeg', 0.8);
       if (token !== photoToken) return;
       draft ||= blank();
-      Object.assign(draft, { photo, thumb, px: labsOf(pixels), colors: found.colors, pick: found.pick, auto: { colors: [...found.colors], pick: found.pick } });
+      Object.assign(draft, { photo, thumb, colors: found.colors, pick: found.pick, auto: { colors: [...found.colors], pick: found.pick } });
       go('#/new'); $('#toast').classList.remove('show');
     } catch { toast('이 사진은 열 수 없어요. JPG나 PNG 사진으로 골라 주세요.'); }
     finally { URL.revokeObjectURL(url); }
@@ -633,18 +624,17 @@
   }
   // 백업 파일은 밖에서 들어온 값이므로 형식이 맞는 것만 받아들임
   const isPhoto = v => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
-  const okAreas = e => Array.isArray(e.areas) && e.areas.length === e.colors.length && e.areas.every(n => Number.isInteger(n) && n > 0) && e.areas.reduce((a, b) => a + b, 0) === 100;
   function clean({ entry: e, photo } = {}) {
     if (!e || !/^[\w-]{1,64}$/.test(e.id) || !/^\d{4}-\d{2}-\d{2}$/.test(e.date) || ymd(parse(e.date)) !== e.date) return null;
     if (!Array.isArray(e.colors) || ![5, 6].includes(e.colors.length) || !e.colors.every(isHex) || !isPhoto(photo) || !isPhoto(e.thumb)) return null;
-    return { photo, entry: { id: e.id, date: e.date, colors: e.colors, ...(okAreas(e) && { areas: e.areas }), pick: e.colors[e.pick] && Number.isInteger(e.pick) ? e.pick : 0, title: String(e.title || '').slice(0, 40), memo: String(e.memo || '').slice(0, 1000), thumb: e.thumb, createdAt: +e.createdAt || 0 } };
+    return { photo, entry: { id: e.id, date: e.date, colors: e.colors, pick: e.colors[e.pick] && Number.isInteger(e.pick) ? e.pick : 0, title: String(e.title || '').slice(0, 40), memo: String(e.memo || '').slice(0, 1000), thumb: e.thumb, createdAt: +e.createdAt || 0 } };
   }
   async function restore(file) {
     try {
       const data = JSON.parse(await file.text());
       if (data.app !== 'colorm-color-diary' || !Array.isArray(data.items)) throw 0;
       const good = data.items.map(clean).filter(Boolean), have = new Set(entries.map(e => e.id)), add = good.filter(g => !have.has(g.entry.id));
-      await Store.saveMany(add); entries = await fillAreas(await Store.all()); sortEntries(); sheet.close(); go('#/diary');
+      await Store.saveMany(add); entries = await Store.all(); sortEntries(); sheet.close(); go('#/diary');
       const bad = data.items.length - good.length;
       toast(`${add.length}장을 불러왔어요${good.length - add.length ? ` · 이미 있는 ${good.length - add.length}장은 그대로 뒀어요` : ''}${bad ? ` · ${bad}장은 읽지 못했어요` : ''}`);
     } catch { toast('이 앱의 백업 파일이 아니에요'); }
@@ -665,8 +655,7 @@
       const e = entries.find(x => x.id === b.dataset.id);
       if (draft && !draft.id && draft.photo && !confirm('작성 중인 새 기록이 있어요. 지우고 이 기록을 고칠까요?')) return;
       const photo = await Store.photo(e.id) || e.thumb;
-      const px = await pixelsOf(e.thumb).catch(() => null);
-      draft = { ...e, colors: [...e.colors], photo, px, auto: { colors: [...e.colors], pick: e.pick } }; go('#/new');
+      draft = { ...e, colors: [...e.colors], photo, auto: { colors: [...e.colors], pick: e.pick } }; go('#/new');
     },
     discard: () => { const id = draft.id; if (!confirm(id ? '고친 내용을 저장하지 않고 나갈까요?' : '작성 중인 내용을 지울까요?')) return; draft = null; photoToken++; go(id ? `#/entry/${id}` : '#/new'); },
     remove: async b => {
@@ -678,7 +667,7 @@
     save: async b => {
       const d = draft; if (!d.date) return toast('날짜를 골라 주세요');
       b.disabled = true;
-      const e = { id: d.id || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, date: d.date, colors: d.colors, areas: areasOf(d), pick: d.pick, title: d.title.trim(), memo: d.memo.trim(), thumb: d.thumb, createdAt: d.createdAt || Date.now() };
+      const e = { id: d.id || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, date: d.date, colors: d.colors, pick: d.pick, title: d.title.trim(), memo: d.memo.trim(), thumb: d.thumb, createdAt: d.createdAt || Date.now() };
       try { await Store.save(e, d.photo); } catch { b.disabled = false; return toast('저장하지 못했어요. 기기의 저장 공간을 확인해 주세요.'); }
       navigator.storage?.persist?.().catch(() => {});
       entries = [e, ...entries.filter(x => x.id !== e.id)]; sortEntries(); draft = null; go(`#/entry/${e.id}`); toast('오늘의 색을 저장했어요');
@@ -720,6 +709,6 @@
   addEventListener('hashchange', () => { if (sheet.open) sheet.close(); if (viewer.open) viewer.close(); render(); });
   addEventListener('beforeunload', ev => { if (draft?.photo) ev.preventDefault(); });
 
-  Store.all().then(fillAreas).then(list => { entries = list; sortEntries(); }).catch(() => toast('이 브라우저에서는 기록을 저장할 수 없어요. 시크릿 모드를 꺼 주세요.')).finally(render);
+  Store.all().then(list => { entries = list; sortEntries(); }).catch(() => toast('이 브라우저에서는 기록을 저장할 수 없어요. 시크릿 모드를 꺼 주세요.')).finally(render);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 })();

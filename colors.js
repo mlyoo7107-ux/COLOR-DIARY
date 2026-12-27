@@ -177,6 +177,8 @@
         picked.push(next);
       }
     }
+    // '함께' 색은 사진에서 넓은 순서로 (배색띠에서도 이 순서로 좁아짐)
+    picked.push(...picked.splice(3).sort((a, b) => b.n - a.n));
     // 색이 아주 적은 사진은 같은 색의 밝기 변화로 여섯 칸을 채움
     const colors = picked.map(c => toHex(labToRgb(c.lab)));
     for (let step = 1; colors.length < 6; step++) {
@@ -191,22 +193,6 @@
     return { colors, pick };
   }
 
-  // 배색띠 폭(%, 합 100): 주조색 60 고정. 나머지 40은 각 색이 사진에서 차지하는 면적대로 나누되 색마다 최소 4
-  function shareOf(px, colors) {
-    const labs = colors.map(hex => rgbToLab([1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)))), n = labs.map(() => 0);
-    for (const p of px) {
-      let best = 0, d = Infinity;
-      labs.forEach((c, i) => { const x = dist(p, c); if (x < d) { d = x; best = i; } });
-      n[best]++;
-    }
-    const rest = n.slice(1), sum = rest.reduce((a, b) => a + b, 0), MIN = 4, free = 40 - MIN * rest.length;
-    const raw = rest.map(v => MIN + free * (sum ? v / sum : 1 / rest.length)), out = raw.map(Math.floor);
-    // 반올림하고 남은 몫은 소수점이 큰 색부터
-    raw.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0]).slice(0, 40 - out.reduce((a, b) => a + b, 0)).forEach(([, i]) => out[i]++);
-    // 강조색(1)이 보조색(0)보다 넓으면 둘의 몫 안에서 보조색이 넓게 6:4로 다시 나눔
-    if (out[1] >= out[0]) { const both = out[0] + out[1]; out[0] = Math.max(Math.ceil(both * 0.6), Math.floor(both / 2) + 1); out[1] = both - out[0]; }
-    return [60, ...out];
-  }
   const inkOn = hex => lch(hex).L > 0.68 ? '#171512' : '#FFFFFF';
-  window.Colors = { MEANINGS, BY_ID, isHex, toHex, familyOf, energyOf, phaseOf, extract, inkOn, labsOf, shareOf };
+  window.Colors = { MEANINGS, BY_ID, isHex, toHex, familyOf, energyOf, phaseOf, extract, inkOn };
 })();
