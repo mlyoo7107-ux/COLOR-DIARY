@@ -93,7 +93,7 @@
   }
   const sourceButtons = `<div class="btns"><button class="btn main" data-act="camera">${icon.camera}사진 촬영</button><button class="btn" data-act="album">${icon.album}사진첩</button></div><p class="fine pc">사진 파일을 이 화면으로 끌어다 놓아도 돼요.</p>`;
   const livePhoto = (src, alt, id) => `<div class="photo live"><div class="stage"><img ${id ? 'id="full"' : ''} src="${src}" alt="${alt}" draggable="false"></div>
-    <div class="ctl"><button data-z="0.67" aria-label="작게">−</button><button data-z="1.5" aria-label="크게">+</button><button data-act="zoom" ${id ? `data-id="${id}"` : ''}>크게 보기</button></div></div>`;
+    <div class="ctl"><button data-z="0.8" aria-label="작게">−</button><button data-z="1.25" aria-label="크게">+</button><button data-act="zoom" ${id ? `data-id="${id}"` : ''}>크게 보기</button></div></div>`;
   const linkRow = ([name, note, href]) => `<a href="${href}" target="_blank" rel="noopener"><span>${name}${note ? `<small>${note}</small>` : ''}</span>${icon.next}</a>`;
   const footer = `<footer><a href="${L.home}" target="_blank" rel="noopener"><img src="./colorm-logo.png" alt="COLOR·M 홈페이지"></a>
     <div class="social"><a href="${L.home}" target="_blank" rel="noopener">홈페이지</a><a href="${L.blog}" target="_blank" rel="noopener">블로그</a><a href="${L.insta}" target="_blank" rel="noopener">인스타그램</a><a href="${L.youtube}" target="_blank" rel="noopener">유튜브</a></div>
@@ -351,15 +351,16 @@
     const paint = () => {
       const mx = Math.max(0, (img.offsetWidth * s - stage.clientWidth) / 2), my = Math.max(0, (img.offsetHeight * s - stage.clientHeight) / 2);
       x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y));
-      if (inline && s === 1) x = y = 0;
       img.style.transform = `translate(${x}px,${y}px) scale(${s})`;
-      stage.classList.toggle('zoomed', s > 1);
+      stage.classList.toggle('zoomed', mx > 0.5 || my > 0.5); // 움직일 여유가 있을 때
     };
+    // 화면 속 세로 사진은 전체가 보일 때까지 줄일 수 있음
+    const least = () => inline && img.offsetHeight ? Math.min(1, stage.clientHeight / img.offsetHeight) : 1;
     // 손가락(커서)이 있는 지점을 기준으로 확대
     const zoom = (k, cx, cy) => {
       const b = stage.getBoundingClientRect(), mx = b.left + b.width / 2, my = b.top + b.height / 2;
-      const n = Math.max(1, Math.min(8, s * k)), f = n / s, dx = (cx ?? mx) - mx, dy = (cy ?? my) - my;
-      x = dx - (dx - x) * f; y = dy - (dy - y) * f; s = n < 1.02 ? 1 : n; paint();
+      const n = Math.max(least(), Math.min(8, s * k)), f = n / s, dx = (cx ?? mx) - mx, dy = (cy ?? my) - my;
+      x = dx - (dx - x) * f; y = dy - (dy - y) * f; s = Math.abs(n - 1) < 0.02 ? 1 : n; paint();
     };
     const info = () => { const [a, b] = [...pts.values()]; return b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) } : { x: a.x, y: a.y, d: 0 }; };
     stage.onpointerdown = e => { stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = pts.size === 1 ? 0 : 99; };
@@ -367,24 +368,28 @@
       if (!pts.has(e.pointerId) || pts.size > 2) return;
       const a = info(); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); const b = info();
       moved += Math.hypot(b.x - a.x, b.y - a.y); x += b.x - a.x; y += b.y - a.y;
-      if (a.d && b.d) zoom(b.d / a.d, b.x, b.y); else paint();
+      if (a.d && b.d) return zoom(b.d / a.d, b.x, b.y);
+      const want = y; paint();
+      // 사진 끝까지 끌었으면 남은 만큼 화면을 스크롤
+      if (inline && e.pointerType === 'touch' && want !== y) scrollBy(0, y - want);
     };
     stage.onpointerup = stage.onpointercancel = e => {
       pts.delete(e.pointerId);
       if (e.type === 'pointerup' && moved < 8) {
-        if (e.timeStamp - lastTap < 320) { zoom(s > 1.05 ? 0 : 2.5, e.clientX, e.clientY); lastTap = 0; } else lastTap = e.timeStamp;
+        if (e.timeStamp - lastTap < 320) { zoom(s > 1.05 ? 1 / s : 2.5 / s, e.clientX, e.clientY); lastTap = 0; } else lastTap = e.timeStamp;
       }
     };
     stage.addEventListener('wheel', e => {
-      if (inline && s === 1 && !e.ctrlKey) return;
+      if (inline && s <= 1 && !e.ctrlKey) return;
       e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.002), e.clientX, e.clientY);
     }, { passive: false });
     // 두 손가락이 닿으면 화면 스크롤로 넘어가지 않게 막음
     stage.addEventListener('touchmove', e => { if (e.cancelable && (e.touches.length > 1 || s > 1)) e.preventDefault(); }, { passive: false });
+    if (img.complete) paint(); img.addEventListener('load', paint);
     return zoom;
   }
   function openViewer(src) {
-    viewer.innerHTML = `<div class="stage"><img src="${src}" alt="크게 본 사진" draggable="false"></div><div class="tools"><button data-z="0.67" aria-label="작게">−</button><button data-z="1.5" aria-label="크게">+</button><button data-z="0">원래대로</button><button data-z="x">닫기</button></div>`;
+    viewer.innerHTML = `<div class="stage"><img src="${src}" alt="크게 본 사진" draggable="false"></div><div class="tools"><button data-z="0.8" aria-label="작게">−</button><button data-z="1.25" aria-label="크게">+</button><button data-z="0">원래대로</button><button data-z="x">닫기</button></div>`;
     const zoom = zoomable(viewer.querySelector('.stage'));
     viewer.querySelector('.tools').onclick = e => { const z = e.target.dataset.z; if (z === 'x') viewer.close(); else if (z !== undefined) zoom(+z); };
     viewer.showModal();
