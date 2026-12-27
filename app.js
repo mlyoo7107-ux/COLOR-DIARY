@@ -91,7 +91,7 @@
       <p>${m.meaning}</p><p class="ask"><small>나에게 묻기</small>${m.reflection}</p>
       <a class="link" href="#/therapy/${m.id}">${m.label} 더 알아보기</a></section>`;
   }
-  const sourceButtons = `<div class="btns"><button class="btn main" data-act="camera">${icon.camera}사진 촬영</button><button class="btn" data-act="album">${icon.album}사진첩</button></div>`;
+  const sourceButtons = `<div class="btns"><button class="btn main" data-act="camera">${icon.camera}사진 촬영</button><button class="btn" data-act="album">${icon.album}사진첩</button></div><p class="fine pc">사진 파일을 이 화면으로 끌어다 놓아도 돼요.</p>`;
   const livePhoto = (src, alt, id) => `<div class="photo live"><div class="stage"><img ${id ? 'id="full"' : ''} src="${src}" alt="${alt}" draggable="false"></div>
     <div class="ctl"><button data-z="0.67" aria-label="작게">−</button><button data-z="1.5" aria-label="크게">+</button><button data-act="zoom" ${id ? `data-id="${id}"` : ''}>크게 보기</button></div></div>`;
   const linkRow = ([name, note, href]) => `<a href="${href}" target="_blank" rel="noopener"><span>${name}${note ? `<small>${note}</small>` : ''}</span>${icon.next}</a>`;
@@ -692,9 +692,28 @@
     if (id === 'fMemo') { draft.memo = value; $('#count').textContent = `${value.length} / 1000`; }
   });
   for (const id of ['camera', 'album']) $(`#${id}`).addEventListener('change', ev => {
-    const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    const f = ev.target.files[0]; ev.target.value = ''; if (f) addPhoto(f);
+  });
+  function addPhoto(f) {
     if (draft?.id && !location.hash.startsWith('#/new')) draft = null; // 다른 화면에서 고른 사진은 새 기록으로
     usePhoto(f);
+  }
+  // PC: 사진 파일을 화면 아무 데나 끌어다 놓기. 앱 안의 그림을 끄는 것과 구별하고, 창이 떠 있을 때는 받지 않음
+  let inner = false;
+  const drop = $('#drop'), hasFile = ev => !inner && [...(ev.dataTransfer?.types || [])].includes('Files');
+  addEventListener('dragstart', () => { inner = true; });
+  addEventListener('dragend', () => { inner = false; });
+  addEventListener('dragover', ev => {
+    if (!hasFile(ev)) return;
+    ev.preventDefault(); const ok = !sheet.open && !viewer.open;
+    ev.dataTransfer.dropEffect = ok ? 'copy' : 'none'; drop.classList.toggle('show', ok);
+  });
+  addEventListener('dragleave', ev => { if (!ev.relatedTarget) drop.classList.remove('show'); });
+  addEventListener('drop', ev => {
+    if (!hasFile(ev)) return;
+    ev.preventDefault(); drop.classList.remove('show'); if (sheet.open || viewer.open) return;
+    const files = [...ev.dataTransfer.files], f = files.find(x => x.type.startsWith('image/')) || files[0];
+    if (f) addPhoto(f);
   });
   $('#restore').addEventListener('change', ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) restore(f); });
   $('.tabs .add').addEventListener('click', () => { if (draft?.id && !location.hash.startsWith('#/new')) draft = null; });
