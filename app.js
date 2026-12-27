@@ -120,7 +120,7 @@
         <div class="btns"><button class="btn quiet" data-act="camera">다시 촬영</button><button class="btn quiet" data-act="album">다른 사진</button></div></section>
       <section class="card stack"><div><h2>오늘의 컬러칩</h2><p class="sub">자동으로 뽑은 색이에요. 마음에 들지 않으면 바꿔 보세요.</p></div>${chips(d, true)}
         <div><div class="band">${d.colors.slice(0, 3).map((c, i) => `<button data-act="chip" data-i="${i}" style="background:${c}" aria-label="배색띠 ${ROLES[i]} ${c}, 수정하기"></button>`).join('')}</div>${bandKey}</div>
-        <button class="btn" data-act="chip" data-i="${d.pick}">색 수정하기</button><button class="btn quiet" data-act="palette">컬러칩·배색띠 이미지 저장</button><button class="link" data-act="auto" ${JSON.stringify([d.colors, d.pick]) === JSON.stringify([d.auto.colors, d.auto.pick]) ? 'hidden' : ''}>처음 추출한 색으로 되돌리기</button></section>
+        <button class="btn" data-act="chip" data-i="${d.pick}">색 수정하기</button><button class="btn quiet" data-act="palette">배색 이미지 만들기</button><button class="link" data-act="auto" ${JSON.stringify([d.colors, d.pick]) === JSON.stringify([d.auto.colors, d.auto.pick]) ? 'hidden' : ''}>처음 추출한 색으로 되돌리기</button></section>
       ${meaningCard(keyOf(d), '오늘의 끌림 컬러')}
       <section class="card stack"><label class="field">날짜<input type="date" id="fDate" value="${d.date}" max="${today()}"></label>
         <label class="field">제목<input type="text" id="fTitle" maxlength="40" placeholder="예: 비 온 뒤의 초록" value="${esc(d.title)}"></label>
@@ -135,7 +135,7 @@
     return `<div class="head"><p class="sub">${parse(e.date).getFullYear()}년 ${nice(e.date)}</p><h1>${esc(e.title) || '제목 없는 하루'}<b>.</b></h1></div>
       <section class="card stack">${livePhoto(e.thumb, '기록한 사진', e.id)}
       ${chips(e)}<div>${band(e.colors)}${bandKey}</div>${e.memo ? `<p class="memo">${esc(e.memo)}</p>` : ''}
-      <div class="btns"><button class="btn main" data-act="image" data-id="${e.id}">일기 이미지 저장</button><button class="btn" data-act="palette" data-id="${e.id}">배색 이미지 저장</button><button class="btn" data-act="edit" data-id="${e.id}">고치기</button><button class="btn quiet" data-act="remove" data-id="${e.id}">삭제</button></div></section>
+      <div class="btns"><button class="btn main" data-act="image" data-id="${e.id}">일기 이미지</button><button class="btn" data-act="palette" data-id="${e.id}">배색 이미지</button><button class="btn" data-act="edit" data-id="${e.id}">고치기</button><button class="btn quiet" data-act="remove" data-id="${e.id}">삭제</button></div></section>
       ${meaningCard(keyOf(e), '이날의 끌림 컬러')}<p class="fine">${DISCLAIMER}</p>`;
   }
 
@@ -438,29 +438,62 @@
     g.textAlign = 'right'; g.fillText('colorm.net', W - M - 28, y + 62);
     return c;
   }
-  // 컬러칩과 배색띠만 담은 정사각형 이미지
-  async function makePalette(e) {
-    const BODY = '"IBM Plex Sans KR","Malgun Gothic",sans-serif', S = 1080, M = 72, IN = S - M * 2;
-    await Promise.race([Promise.all([400, 700].map(w => document.fonts.load(`${w} 28px ${BODY}`, '주조색보조강함께년월일요화수목금토0123456789#ABCDEF%'))).catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
-    const logo = await loadImg('./colorm-logo.png'), c = document.createElement('canvas'), g = c.getContext('2d');
-    c.width = c.height = S; g.fillStyle = '#fff'; g.fillRect(0, 0, S, S);
+  // 배색 포스터: 사진 + 제목 + 컬러칩 한 장. style 'full' 사진 가득 / 'page' 여백 있는 페이지
+  async function makePalette(e, photo, title, style) {
+    const HEAD = '"Gothic A1","Malgun Gothic",sans-serif', BODY = '"IBM Plex Sans KR","Malgun Gothic",sans-serif';
+    const m = BY_ID[familyOf(keyOf(e))], words = m.keywords.join('  ·  ');
+    await Promise.race([Promise.all([document.fonts.load(`900 90px ${HEAD}`, title), document.fonts.load(`500 30px ${BODY}`, words + e.date), document.fonts.load(`600 24px ${BODY}`, '0123456789#ABCDEF')]).catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
+    const [img, logo] = await Promise.all([loadImg(photo), loadImg('./colorm-logo.png')]);
+    const W = 1080, c = document.createElement('canvas'), g = c.getContext('2d');
     const box = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
-    g.drawImage(logo, M - 12, 34, 104 * logo.naturalWidth / logo.naturalHeight, 104);
-    g.fillStyle = '#6B6660'; g.font = `400 28px ${BODY}`; g.textAlign = 'right'; if (e.date) g.fillText(`${e.date.slice(0, 4)}년 ${nice(e.date)}`, S - M, 98); g.textAlign = 'left';
-    const by = 176, bh = 400; let x = M;
-    g.save(); box(M, by, IN, bh, 28); g.clip();
-    [0.7, 0.2, 0.1].forEach((p, i) => { g.fillStyle = e.colors[i]; g.fillRect(x, by, IN * p + 1, bh); x += IN * p; });
-    g.restore(); g.strokeStyle = 'rgba(23,21,18,.1)'; g.lineWidth = 2; box(M, by, IN, bh, 28); g.stroke();
-    g.fillStyle = '#171512'; g.font = `700 28px ${BODY}`; g.fillText('주조색 70%', M, by + bh + 50);
-    g.textAlign = 'right'; g.fillText('강조색 10%', S - M, by + bh + 50); g.fillText('보조색 20%', S - M - 172, by + bh + 50); g.textAlign = 'left';
-    const y = 684, h = 324, gap = 18, w = (IN - gap * 4) / 5;
+    const cover = (x, y, w, h) => {
+      const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k;
+      g.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
+    };
+    const drawLogo = (x, y, h) => g.drawImage(logo, 38, 66, 886, 214, x, y, h * 886 / 214, h); // 로고 둘레 여백은 잘라 냄
+    let size; // 제목이 두 줄을 넘으면 자르지 않고 글자를 줄임
+    const lines = (from, width) => {
+      for (size = from; ; size -= 4) { g.font = `900 ${size}px ${HEAD}`; const out = wrap(g, title, width, 99); if (out.length <= 2 || size <= 44) return out.slice(0, 2); }
+    };
+    const bandAt = (y, h) => { let x = 0; [0.7, 0.2, 0.1].forEach((p, i) => { g.fillStyle = e.colors[i]; g.fillRect(x, y, W * p + 1, h); x += W * p; }); };
+    const date = e.date.replaceAll('-', '. ');
+
+    if (style === 'full') {
+      const H = c.height = 1620; c.width = W;
+      cover(0, 0, W, H);
+      const t = lines(96, W - 144), cardY = H - 376, base = cardY - 66;
+      const top = base - t.length * 112 - 230, shade = g.createLinearGradient(0, top, 0, H);
+      shade.addColorStop(0, 'rgba(23,21,18,0)'); shade.addColorStop(0.45, 'rgba(23,21,18,.48)'); shade.addColorStop(1, 'rgba(23,21,18,.6)');
+      g.fillStyle = shade; g.fillRect(0, top, W, H - top);
+      g.fillStyle = '#fff'; g.font = `500 30px ${BODY}`; g.fillText(words, 72, base);
+      g.font = `900 ${size}px ${HEAD}`; t.forEach((line, i) => g.fillText(line, 68, base - 66 - (t.length - 1 - i) * size * 1.17));
+      g.save(); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 40; g.shadowOffsetY = 12; g.fillStyle = '#fff'; box(56, cardY, W - 112, 290, 26); g.fill(); g.restore();
+      const w = (W - 112 - 40) / 5;
+      g.save(); box(76, cardY + 20, w * 5, 158, 14); g.clip();
+      e.colors.forEach((hex, i) => { g.fillStyle = hex; g.fillRect(76 + i * w, cardY + 20, w + 1, 158); }); g.restore();
+      g.fillStyle = '#171512'; g.font = `600 24px ${BODY}`; g.textAlign = 'center';
+      e.colors.forEach((hex, i) => g.fillText(hex, 76 + (i + .5) * w, cardY + 211));
+      drawLogo(80, cardY + 232, 36); g.textAlign = 'right'; g.fillStyle = '#6B6660'; g.font = `400 23px ${BODY}`; g.fillText(date, W - 80, cardY + 260);
+      bandAt(H - 30, 30);
+      return c;
+    }
+    c.width = W; g.font = '10px sans-serif';
+    const M = 60, IN = W - M * 2, ph = Math.round(Math.max(680, Math.min(1130, IN * img.naturalHeight / img.naturalWidth)));
+    const t = lines(84, IN - 40), R = 84, cy = M + ph, H = cy + R + 60 + 90 + 104 + (t.length - 1) * size * 1.24 + 60 + 116 + 30;
+    c.height = H; g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    g.save(); box(M, M, IN, ph, 24); g.clip(); cover(M, M, IN, ph); g.restore();
+    const step = (IN - 60) / 5; g.textAlign = 'center';
     e.colors.forEach((hex, i) => {
-      const cx = M + i * (w + gap);
-      g.save(); box(cx, y, w, h, 20); g.clip(); g.fillStyle = '#fff'; g.fillRect(cx, y, w, h); g.fillStyle = hex; g.fillRect(cx, y, w, h - 104); g.restore();
-      g.strokeStyle = '#E5E7EB'; g.lineWidth = 2; box(cx, y, w, h, 20); g.stroke();
-      g.fillStyle = '#171512'; g.font = `700 28px ${BODY}`; g.fillText(ROLES[i], cx + 18, y + h - 60);
-      g.fillStyle = '#6B6660'; g.font = `400 26px ${BODY}`; g.fillText(hex, cx + 18, y + h - 24);
+      const x = M + 30 + step * (i + .5);
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(x, cy, R + 9, 0, 7); g.fill();
+      g.fillStyle = hex; g.beginPath(); g.arc(x, cy, R, 0, 7); g.fill(); g.strokeStyle = 'rgba(23,21,18,.1)'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#6B6660'; g.font = `600 24px ${BODY}`; g.fillText(hex, x, cy + R + 46);
     });
+    let y = cy + R + 60 + 90 + 40;
+    g.fillStyle = '#171512'; g.font = `900 ${size}px ${HEAD}`; t.forEach(line => { g.fillText(line, W / 2, y); y += size * 1.24; }); y += 104 - size * 1.24;
+    g.fillStyle = '#6B6660'; g.font = `500 30px ${BODY}`; g.fillText(words, W / 2, y - 30);
+    drawLogo(M, H - 30 - 74, 38); g.textAlign = 'right'; g.font = `400 24px ${BODY}`; g.fillText(date, W - M, H - 30 - 44);
+    bandAt(H - 30, 30);
     return c;
   }
   // 만든 이미지를 보여 주고 저장·공유
@@ -477,7 +510,34 @@
   }
   const byId = id => entries.find(e => e.id === id);
   const shareDiary = id => shareCanvas(async () => makeCard(byId(id), await Store.photo(id) || byId(id).thumb), '일기 이미지', `컬러다이어리_${byId(id).date}.png`);
-  const sharePalette = id => { const e = id ? byId(id) : draft; return shareCanvas(() => makePalette(e), '컬러칩·배색띠 이미지', `컬러배색_${e.date || today()}.png`); };
+  async function sharePalette(id) {
+    const e = id ? byId(id) : { ...draft, date: draft.date || today() };
+    toast('이미지를 만들고 있어요');
+    try {
+      const photo = id ? await Store.photo(id) || e.thumb : e.photo, img = await loadImg(photo);
+      let style = img.naturalWidth > img.naturalHeight ? 'page' : 'full', url, file, turn = 0, timer;
+      const fallback = `${BY_ID[familyOf(keyOf(e))].keywords[0]}의 색`;
+      openSheet('배색 이미지', `<div class="seg" role="group" aria-label="이미지 모양"><button data-s="full">사진 가득</button><button data-s="page">여백 있는 페이지</button></div>
+        <img class="preview" alt="저장할 배색 이미지"><label class="field">이미지 제목<input type="text" maxlength="30" placeholder="${fallback}" value="${esc(e.title)}"></label>
+        <div class="btns stick"><a class="btn main">이미지 저장</a><button class="btn" id="share" hidden>공유하기</button></div><p class="fine">아이폰에서는 공유하기를 누른 뒤 ‘이미지 저장’을 골라 주세요.</p>`);
+      const pic = sheet.querySelector('.preview'), input = sheet.querySelector('.field input'), save = sheet.querySelector('.stick a'), share = $('#share');
+      const draw = async () => {
+        const mine = ++turn;
+        sheet.querySelectorAll('.seg button').forEach(b => b.dataset.s === style ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+        const c = await makePalette(e, photo, input.value.trim() || fallback, style), blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.94));
+        if (mine !== turn || !pic.isConnected) return; // 그 사이 모양이나 제목을 또 바꿨으면 버림
+        const old = url; url = URL.createObjectURL(blob); if (old) setTimeout(() => URL.revokeObjectURL(old), 60000);
+        file = new File([blob], `컬러배색_${e.date}.jpg`, { type: 'image/jpeg' });
+        pic.src = save.href = url; save.download = file.name; share.hidden = !navigator.canShare?.({ files: [file] });
+      };
+      const redraw = () => draw().catch(() => toast('이미지를 만들지 못했어요. 다시 눌러 주세요.'));
+      sheet.querySelector('.seg').onclick = ev => { if (ev.target.dataset.s) { style = ev.target.dataset.s; redraw(); } };
+      input.oninput = () => { clearTimeout(timer); timer = setTimeout(redraw, 350); };
+      share.onclick = () => navigator.share({ files: [file] }).catch(err => { if (err.name !== 'AbortError') toast('공유하지 못했어요. 이미지 저장을 눌러 주세요.'); });
+      sheet.addEventListener('close', () => { turn++; clearTimeout(timer); if (url) setTimeout(() => URL.revokeObjectURL(url), 60000); }, { once: true });
+      await draw(); $('#toast').classList.remove('show');
+    } catch { toast('이미지를 만들지 못했어요. 다시 눌러 주세요.'); }
+  }
 
   // ── 백업 ──
   async function backup() {

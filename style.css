@@ -100,8 +100,9 @@ label.field { display:grid; gap:6px; font-weight:700; font-size:15px; }
 
 /* 리듬 */
 .seg { display:grid; grid-template-columns:1fr 1fr; background:#E5E7EB; border-radius:99px; padding:4px; }
-.seg a { text-align:center; text-decoration:none; border-radius:99px; padding:9px; font-weight:600; color:var(--sub); }
-.seg a[aria-current] { background:#fff; color:var(--ink); }
+.seg a,.seg button { text-align:center; text-decoration:none; border-radius:99px; padding:9px; font-weight:600; color:var(--sub); }
+.seg button { border:0; background:none; }
+.seg a[aria-current],.seg button[aria-current] { background:#fff; color:var(--ink); }
 .pager { display:flex; align-items:center; justify-content:space-between; }
 .pager button { width:46px; height:46px; border-radius:50%; border:1px solid var(--line); background:#fff; }
 .pager button:disabled { opacity:.35; cursor:default; }
@@ -184,3 +185,5 @@ dialog::backdrop { background:rgba(23,21,18,.55); }
 .swaps i { display:block; height:40px; margin-bottom:5px; }
 .swaps [aria-current] { border-color:var(--ink); box-shadow:0 0 0 1.5px var(--ink); color:var(--ink); }
 .pick canvas { max-height:32dvh; }
+.preview { min-height:120px; background:var(--canvas); }
+.stick { position:sticky; bottom:0; background:#fff; padding:10px 0; }
