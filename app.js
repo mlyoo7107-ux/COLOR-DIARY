@@ -456,18 +456,29 @@
       g.drawImage(img, x + w / 2 - pos.u * iw, y + h / 2 - pos.v * ih, iw, ih);
     };
     const drawLogo = (x, y, h) => g.drawImage(logo, 38, 66, 886, 214, x, y, h * 886 / 214, h); // 로고 둘레 여백은 잘라 냄
+    // 로고를 흰색 또는 검정 한 가지 색으로 바꿈
+    const monoLogo = white => {
+      const l = document.createElement('canvas'), lg = l.getContext('2d'), ink = white ? [255, 255, 255] : [23, 21, 18];
+      l.width = 886; l.height = 136; lg.fillStyle = '#fff'; lg.fillRect(0, 0, 886, 136); lg.drawImage(logo, 38, 66, 886, 136, 0, 0, 886, 136);
+      const d = lg.getImageData(0, 0, 886, 136);
+      for (let k = 0; k < d.data.length; k += 4) {
+        const a = Math.min(255, (255 - Math.min(d.data[k], d.data[k + 1], d.data[k + 2])) * 1.25);
+        d.data[k] = ink[0]; d.data[k + 1] = ink[1]; d.data[k + 2] = ink[2]; d.data[k + 3] = a;
+      }
+      lg.putImageData(d, 0, 0); return l;
+    };
     let size; // 제목이 두 줄을 넘으면 자르지 않고 글자를 줄임
     const lines = (from, width) => {
       for (size = from; ; size -= 4) { g.font = `900 ${size}px ${HEAD}`; const out = wrap(g, title, width, 99); if (out.length <= 2 || size <= 44) return out.slice(0, 2); }
     };
     const date = e.date.replaceAll('-', '. ');
     // 끌림 컬러 동그라미 + '○○이 가진 의미' + 키워드. x가 없으면 가운데
-    const meaning = (x, y) => {
+    const meaning = (x, y, ink = '#171512', soft = '#6B6660') => {
       g.textAlign = 'left'; g.font = `700 26px ${BODY}`; const a = g.measureText(lead).width;
       g.font = `400 26px ${BODY}`; const b = g.measureText(words).width; x ??= (W - (40 + a + 18 + b)) / 2;
       g.fillStyle = keyOf(e); g.beginPath(); g.arc(x + 13, y - 9, 13, 0, 7); g.fill(); g.strokeStyle = 'rgba(23,21,18,.15)'; g.lineWidth = 2; g.stroke();
-      g.fillStyle = '#6B6660'; g.fillText(words, x + 40 + a + 18, y);
-      g.fillStyle = '#171512'; g.font = `700 26px ${BODY}`; g.fillText(lead, x + 40, y);
+      g.fillStyle = soft; g.fillText(words, x + 40 + a + 18, y);
+      g.fillStyle = ink; g.font = `700 26px ${BODY}`; g.fillText(lead, x + 40, y);
     };
     const rule = (x, y, w) => { g.fillStyle = '#E5E7EB'; g.fillRect(x, y, w, 2); };
 
@@ -480,33 +491,36 @@
       const ch = (H - GAP * (n - 1)) / n;
       order(e.colors).forEach((i, at) => { g.fillStyle = e.colors[i]; g.fillRect(x, P + at * (ch + GAP), cw, ch); });
       // 마지막 색 위에 한 가지 색으로 바꾼 로고
-      const lw = 150, lh = Math.round(lw * 136 / 886), l = document.createElement('canvas'), lg = l.getContext('2d');
-      l.width = 886; l.height = 136; lg.fillStyle = '#fff'; lg.fillRect(0, 0, 886, 136); lg.drawImage(logo, 38, 66, 886, 136, 0, 0, 886, 136);
-      const d = lg.getImageData(0, 0, 886, 136), ink = inkOn(e.colors[n - 1]) === '#FFFFFF' ? [255, 255, 255] : [23, 21, 18];
-      for (let k = 0; k < d.data.length; k += 4) {
-        const a = Math.min(255, (255 - Math.min(d.data[k], d.data[k + 1], d.data[k + 2])) * 1.25);
-        d.data[k] = ink[0]; d.data[k + 1] = ink[1]; d.data[k + 2] = ink[2]; d.data[k + 3] = a;
-      }
-      lg.putImageData(d, 0, 0); g.imageSmoothingQuality = 'high'; g.globalAlpha = 0.85;
-      g.drawImage(l, x + cw - lw - 20, P + H - lh - 20, lw, lh); g.globalAlpha = 1;
+      const lw = 150, lh = Math.round(lw * 136 / 886);
+      g.imageSmoothingQuality = 'high'; g.globalAlpha = 0.85;
+      g.drawImage(monoLogo(inkOn(e.colors[n - 1]) === '#FFFFFF'), x + cw - lw - 20, P + H - lh - 20, lw, lh); g.globalAlpha = 1;
       return c;
     }
     if (style === 'full') {
       const H = c.height = 1620; c.width = W;
       cover(0, 0, W, H);
-      const t = lines(96, W - 144), cardY = H - 416, base = cardY - 66;
-      const top = base - t.length * 112 - 230, shade = g.createLinearGradient(0, top, 0, H);
-      shade.addColorStop(0, 'rgba(23,21,18,0)'); shade.addColorStop(0.45, 'rgba(23,21,18,.48)'); shade.addColorStop(1, 'rgba(23,21,18,.6)');
+      const t = lines(96, W - 144), R = n > 5 ? 64 : 74, cy = H - 300, base = cy - R - 64, top = base - t.length * 112 - 230;
+      // 글자가 놓일 아래쪽 사진의 밝기를 재서 어두우면 흰 글자, 밝으면 검은 글자
+      const s = document.createElement('canvas'), sg = s.getContext('2d'); s.width = s.height = 16;
+      sg.imageSmoothingQuality = 'high'; sg.drawImage(c, 0, base - 100, W, H - base + 100, 0, 0, 16, 16);
+      const px = sg.getImageData(0, 0, 16, 16).data; let sum = 0;
+      for (let k = 0; k < px.length; k += 4) sum += px[k] * .299 + px[k + 1] * .587 + px[k + 2] * .114;
+      const dark = sum / 256 < 165, ink = dark ? '#fff' : '#171512', tone = dark ? '23,21,18' : '255,255,255';
+      const shade = g.createLinearGradient(0, top, 0, H);
+      shade.addColorStop(0, `rgba(${tone},0)`); shade.addColorStop(0.45, `rgba(${tone},.5)`); shade.addColorStop(1, `rgba(${tone},.78)`);
       g.fillStyle = shade; g.fillRect(0, top, W, H - top);
-      g.fillStyle = '#fff'; g.font = `900 ${size}px ${HEAD}`; t.forEach((line, i) => g.fillText(line, 68, base - (t.length - 1 - i) * size * 1.17));
-      g.save(); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 40; g.shadowOffsetY = 12; g.fillStyle = '#fff'; box(56, cardY, W - 112, 360, 26); g.fill(); g.restore();
-      const w = (W - 112 - 40) / n;
-      g.save(); box(76, cardY + 20, w * n, 158, 14); g.clip();
-      order(e.colors).map(k => e.colors[k]).forEach((hex, i) => { g.fillStyle = hex; g.fillRect(76 + i * w, cardY + 20, w + 1, 158); }); g.restore();
-      g.fillStyle = '#171512'; g.font = `600 24px ${BODY}`; g.textAlign = 'center';
-      order(e.colors).map(k => e.colors[k]).forEach((hex, i) => g.fillText(hex, 76 + (i + .5) * w, cardY + 211));
-      rule(76, cardY + 236, W - 152); meaning(80, cardY + 281);
-      drawLogo(80, cardY + 305, 34); g.textAlign = 'right'; g.fillStyle = '#6B6660'; g.font = `400 23px ${BODY}`; g.fillText(date, W - 80, cardY + 331);
+      g.fillStyle = ink; g.font = `900 ${size}px ${HEAD}`; t.forEach((line, i) => g.fillText(line, 60, base - (t.length - 1 - i) * size * 1.17));
+      const step = (W - 120 + 20) / n; g.textAlign = 'center';
+      order(e.colors).map(k => e.colors[k]).forEach((hex, i) => {
+        const x = 50 + step * (i + .5);
+        g.save(); g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 22; g.shadowOffsetY = 6;
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(x, cy, R + 7, 0, 7); g.fill(); g.restore();
+        g.fillStyle = hex; g.beginPath(); g.arc(x, cy, R, 0, 7); g.fill();
+        g.fillStyle = ink; g.font = `600 25px ${BODY}`; g.fillText(hex, x, cy + R + 48);
+      });
+      meaning(60, H - 118, ink, dark ? 'rgba(255,255,255,.86)' : '#4A4640');
+      g.drawImage(monoLogo(dark), 60, H - 82, 148, 148 * 136 / 886);
+      g.textAlign = 'right'; g.fillStyle = ink; g.font = `400 23px ${BODY}`; g.fillText(date, W - 60, H - 62);
       return c;
     }
     c.width = W; g.font = '10px sans-serif';
