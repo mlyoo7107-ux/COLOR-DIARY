@@ -90,8 +90,14 @@
   const livePhoto = (src, alt, id) => `<div class="photo live"><div class="stage"><img ${id ? 'id="full"' : ''} src="${src}" alt="${alt}" draggable="false"></div>
     <div class="ctl"><button data-z="0.8" aria-label="작게">−</button><button data-z="1.25" aria-label="크게">+</button><button data-act="zoom" ${id ? `data-id="${id}"` : ''}>크게 보기</button></div></div>`;
   const linkRow = ([name, note, href]) => `<a href="${href}" target="_blank" rel="noopener"><span>${name}${note ? `<small>${note}</small>` : ''}</span>${icon.next}</a>`;
+  const social = [
+    [L.home, '홈페이지', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z"/></svg>'],
+    [L.blog, '블로그', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-4.5L12 20.5 9.5 17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M9.7 7v6.5"/><circle cx="12" cy="11.3" r="2.3"/></svg>'],
+    [L.insta, '인스타그램', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.7"/><path d="M16.6 7.4h.01" stroke-width="2.4"/></svg>'],
+    [L.youtube, '유튜브', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.3 9.2v5.6l4.7-2.8z" fill="currentColor"/></svg>']
+  ];
   const footer = `<footer><a href="${L.home}" target="_blank" rel="noopener"><img src="./colorm-logo.png" alt="COLOR·M 홈페이지"></a>
-    <div class="social"><a href="${L.home}" target="_blank" rel="noopener">홈페이지</a><a href="${L.blog}" target="_blank" rel="noopener">블로그</a><a href="${L.insta}" target="_blank" rel="noopener">인스타그램</a><a href="${L.youtube}" target="_blank" rel="noopener">유튜브</a></div>
+    <div class="social">${social.map(([url, name, art]) => `<a href="${url}" target="_blank" rel="noopener" aria-label="${name}" title="${name}">${art}</a>`).join('')}</div>
     <p class="fine">© COLOR.M · 기록과 사진은 이 기기에만 저장돼요.</p></footer>`;
   const DISCLAIMER = '색의 의미는 나를 돌아보기 위한 이야기예요. 심리검사나 의학적 진단·치료를 대신하지 않아요.';
 
@@ -110,8 +116,7 @@
       : `<section class="card stack">${ask('오늘은 어떤 색에 끌렸나요?')}<div class="empty-photo"><div class="fan" aria-hidden="true">${['#FF2D86', '#EE7F2D', '#F4C92B', '#4E9B5B', '#2F6FC0', '#7E55A8'].map(c => `<i style="background:${c}"></i>`).join('')}</div>
         <p class="sub">마음이 머문 색을 찍어 올리면<br>컬러칩 여섯 개가 만들어져요.</p></div>${sourceButtons}</section>`;
     return `<div class="head"><h1>끌리는 색 다이어리<b>.</b></h1><p class="sub">오늘 끌린 색으로 나를 기록해요</p></div>${hero}
-      <section class="card stack"><div class="row"><h2>이번 주 나의 색</h2><a class="link" href="#/rhythm">리듬 보기</a></div><div class="week">${week}</div></section>
-      <a class="hint" href="${L.selfcheck}" target="_blank" rel="noopener"><span>나에게 어울리는 색 알아보기<small>퍼스널컬러 자가진단 · 무료 4분</small></span>${icon.next}</a>${footer}`;
+      <section class="card stack"><div class="row"><h2>이번 주 나의 색</h2><a class="link" href="#/rhythm">리듬 보기</a></div><div class="week">${week}</div></section>${footer}`;
   }
 
   // ── 기록하기 ──

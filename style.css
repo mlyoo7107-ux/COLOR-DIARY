@@ -142,13 +142,12 @@ label.field { display:grid; gap:6px; font-weight:700; font-size:15px; }
 .links a:last-child { border-bottom:0; }
 .links small { display:block; color:var(--sub); font-size:13px; }
 .links svg { width:18px; color:var(--mag); flex:none; }
-.hint { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:6px 18px; text-decoration:none; font-size:15px; font-weight:500; line-height:1.5; }
-.hint small { display:block; font-size:13px; font-weight:400; color:var(--sub); }
-.hint svg { width:18px; flex:none; color:var(--sub); }
 footer { text-align:center; display:grid; gap:14px; padding-top:10px; }
 footer img { height:36px; mix-blend-mode:multiply; margin:auto; display:block; }
-.social { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; }
-.social a { border:1px solid var(--line); background:#fff; border-radius:99px; padding:9px 15px; font-size:14px; font-weight:500; text-decoration:none; }
+.social { display:flex; justify-content:center; gap:12px; }
+.social a { width:48px; height:48px; display:grid; place-items:center; border:1px solid var(--line); border-radius:50%; background:#fff; color:var(--ink); }
+.social a:hover { color:var(--mag-deep); border-color:currentColor; }
+.social svg { width:23px; height:23px; }
 
 /* 시트 */
 dialog { border:0; color:inherit; }
