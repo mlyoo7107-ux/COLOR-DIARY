@@ -415,7 +415,7 @@
     const H = 150 + ph + 36 + 196 + 70 + title.length * 74 + (memo.length ? 26 + memo.length * 58 : 0) + 56 + 104 + 72;
     c.width = W; c.height = H;
     g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.textBaseline = 'alphabetic';
-    const lh = 104, lw = lh * logo.naturalWidth / logo.naturalHeight; g.drawImage(logo, M - 12, 26, lw, lh);
+    const lh = 94, lw = lh * logo.naturalWidth / logo.naturalHeight; g.drawImage(logo, M - 11, 31, lw, lh);
     g.fillStyle = '#6B6660'; g.font = `500 28px ${BODY}`; g.textAlign = 'right'; g.fillText(`${e.date.slice(0, 4)}년 ${nice(e.date)}`, W - M, 90); g.textAlign = 'left';
     let y = 150;
     const box = (x, y0, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y0, w, h, r) : g.rect(x, y0, w, h); };

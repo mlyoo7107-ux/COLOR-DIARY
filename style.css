@@ -23,7 +23,7 @@ p { margin:0; }
 
 .top { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); padding:env(safe-area-inset-top) 0 0; display:flex; justify-content:space-between; align-items:center; }
 .top { padding-left:max(16px, calc(50% - 264px)); padding-right:max(8px, calc(50% - 272px)); }
-.logo img { display:block; height:50px; width:auto; margin:4px 0 4px -6px; }
+.logo img { display:block; height:45px; width:auto; margin:7px 0 6px -5px; }
 .menu { width:48px; height:48px; border:0; background:none; border-radius:50%; }
 svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .menu svg { width:24px; }
