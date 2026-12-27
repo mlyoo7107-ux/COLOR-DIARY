@@ -111,9 +111,13 @@
   const phaseOf = e => e >= 62 ? 'up' : e >= 42 ? 'mid' : 'down';
 
   // 사진 픽셀 → 대표색 6개. [0]주조색 [1]보조색 [2]강조색 [3][4][5]함께 보이는 색
-  function extract(imageData) {
-    const d = imageData.data, px = [];
+  function labsOf({ data: d }) {
+    const px = [];
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 127) px.push(rgbToLab([d[i], d[i + 1], d[i + 2]]));
+    return px;
+  }
+  function extract(imageData) {
+    const px = labsOf(imageData);
     if (!px.length) px.push([1, 0, 0]);
 
     // 서로 가장 먼 색부터 씨앗으로 잡아, 작은 포인트 컬러도 놓치지 않게 함
@@ -187,6 +191,22 @@
     return { colors, pick };
   }
 
+  // 배색띠 폭(%, 합 100): 주조색 60 고정. 나머지 40은 각 색이 사진에서 차지하는 면적대로 나누되 색마다 최소 4
+  function shareOf(px, colors) {
+    const labs = colors.map(hex => rgbToLab([1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)))), n = labs.map(() => 0);
+    for (const p of px) {
+      let best = 0, d = Infinity;
+      labs.forEach((c, i) => { const x = dist(p, c); if (x < d) { d = x; best = i; } });
+      n[best]++;
+    }
+    const rest = n.slice(1), sum = rest.reduce((a, b) => a + b, 0), MIN = 4, free = 40 - MIN * rest.length;
+    const raw = rest.map(v => MIN + free * (sum ? v / sum : 1 / rest.length)), out = raw.map(Math.floor);
+    // 반올림하고 남은 몫은 소수점이 큰 색부터
+    raw.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0]).slice(0, 40 - out.reduce((a, b) => a + b, 0)).forEach(([, i]) => out[i]++);
+    // 강조색(1)이 보조색(0)보다 넓으면 둘의 몫 안에서 보조색이 넓게 6:4로 다시 나눔
+    if (out[1] >= out[0]) { const both = out[0] + out[1]; out[0] = Math.max(Math.ceil(both * 0.6), Math.floor(both / 2) + 1); out[1] = both - out[0]; }
+    return [60, ...out];
+  }
   const inkOn = hex => lch(hex).L > 0.68 ? '#171512' : '#FFFFFF';
-  window.Colors = { MEANINGS, BY_ID, isHex, toHex, familyOf, energyOf, phaseOf, extract, inkOn };
+  window.Colors = { MEANINGS, BY_ID, isHex, toHex, familyOf, energyOf, phaseOf, extract, inkOn, labsOf, shareOf };
 })();
