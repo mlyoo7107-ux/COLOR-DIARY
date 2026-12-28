@@ -55,7 +55,15 @@
   let photoToken = 0;
   const blank = () => ({ id: null, date: today(), colors: null, auto: null, pick: 0, title: '', memo: '', photo: null, thumb: null });
   const keyOf = e => e.colors[e.pick];
-  const dayEntry = date => entries.find(e => e.date === date); // 하루에 여러 장이면 가장 최근에 쓴 것
+  const onDay = date => entries.filter(e => e.date === date);
+  // 그날의 대표 기록: 직접 고른 것(lead가 가장 나중), 없으면 가장 최근에 쓴 것
+  const dayEntry = date => onDay(date).reduce((a, b) => !a || (b.lead || 0) > (a.lead || 0) ? b : a, undefined);
+  const dayRest = date => { const top = dayEntry(date); return onDay(date).filter(e => e !== top); };
+  // 하루 칸 칠하기: 위쪽은 대표 색, 아래쪽은 그날의 다른 색들
+  const paint = date => {
+    const hex = keyOf(dayEntry(date)), rest = dayRest(date).slice(0, 5).map(keyOf), w = 100 / rest.length;
+    return rest.length ? `background:linear-gradient(90deg,${rest.map((c, i) => `${c} ${i * w}% ${(i + 1) * w}%`).join(',')}) bottom/100% 36% no-repeat border-box,${hex}` : `background:${hex}`;
+  };
   const sortEntries = () => entries.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
 
   let toastTimer;
@@ -109,8 +117,8 @@
     const starts = [...new Set([...entries.map(x => ymd(monday(parse(x.date)))), now])].filter(d => d <= now).sort();
     const weekOf = start => [...Array(7)].map((_, i) => {
       const date = ymd(addDays(parse(start), i)), x = dayEntry(date), t = date === today();
-      const inner = `<i ${x ? `style="background:${keyOf(x)}"` : ''}></i><b>${DOW[(i + 1) % 7]}</b>`;
-      return x ? `<a class="day has ${t ? 'today' : ''}" href="#/entry/${x.id}" aria-label="${nice(date)} 기록 보기">${inner}</a>` : `<div class="day ${t ? 'today' : ''}">${inner}</div>`;
+      const inner = `<i ${x ? `style="${paint(date)}"` : ''}></i><b>${DOW[(i + 1) % 7]}</b>`;
+      return x ? `<a class="day has ${t ? 'today' : ''}" href="#/entry/${x.id}" aria-label="${nice(date)} 기록${onDay(date).length > 1 ? ` ${onDay(date).length}장` : ''} 보기">${inner}</a>` : `<div class="day ${t ? 'today' : ''}">${inner}</div>`;
     }).join('');
     const weeks = starts.map(d => `<div class="week" data-start="${d}">${weekOf(d)}</div>`).join(''), many = starts.length > 1;
     const move = (n, label) => many ? `<button class="turn" data-turn="${n}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${n < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>` : '';
@@ -144,6 +152,13 @@
   }
 
   // ── 기록 한 장 ──
+  // 같은 날 기록이 여러 장일 때: 서로 오가고 대표 색 고르기
+  function dayCard(e) {
+    const same = onDay(e.date), top = dayEntry(e.date); if (same.length < 2) return '';
+    return `<section class="card stack"><div><h2>이날 담은 색 ${same.length}장</h2><p class="sub">대표 색이 컬러 바이오리듬의 선으로 이어져요.</p></div>
+      <div class="sameday">${[top, ...same.filter(x => x !== top)].map(x => `<a href="#/entry/${x.id}" ${x === e ? 'aria-current="page"' : ''}><i style="background:${keyOf(x)}"></i><span><b>${esc(x.title) || '제목 없는 하루'}</b>${x === top ? '대표 색' : ''}</span></a>`).join('')}</div>
+      ${e === top ? '<p class="fine">지금 보는 기록이 이날의 대표 색이에요.</p>' : `<button class="btn" data-act="lead" data-id="${e.id}">이 색을 대표 색으로</button>`}</section>`;
+  }
   function pageEntry(id) {
     const e = entries.find(x => x.id === id);
     if (!e) return `<div class="head"><h1>기록을 찾을 수 없어요<b>.</b></h1></div><a class="btn" href="#/diary">다이어리로 가기</a>`;
@@ -151,6 +166,7 @@
       <section class="card stack">${livePhoto(e.thumb, '기록한 사진', e.id)}
       ${chips(e)}${e.memo ? `<p class="memo">${esc(e.memo)}</p>` : ''}
       <div class="btns"><button class="btn main" data-act="image" data-id="${e.id}">일기 이미지</button><button class="btn" data-act="palette" data-id="${e.id}">배색 이미지</button><button class="btn" data-act="edit" data-id="${e.id}">고치기</button><button class="btn quiet" data-act="remove" data-id="${e.id}">삭제</button></div></section>
+      ${dayCard(e)}
       ${meaningCard(keyOf(e), '이날의 끌림 컬러')}<p class="fine">${DISCLAIMER}</p>`;
   }
 
@@ -184,11 +200,24 @@
       const q = points[i - 1], mx = (x(q.i) + x(p.i)) / 2;
       path += `C${mx} ${y(q.v)} ${mx} ${y(p.v)} ${x(p.i)} ${y(p.v)}`;
     });
-    const rad = days > 7 ? 6 : 11;
-    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="컬러 바이오리듬: ${points.map(p => `${p.name} ${PHASE[phaseOf(p.v)][0]} ${p.v}`).join(', ')}">
+    const rad = days > 7 ? 6 : 11, small = days > 7 ? 3 : 5;
+    // 같은 날의 다른 색: 제 높이에 두되, 겹치면 가까운 빈자리로 조금 비켜 놓음
+    const dots = p => {
+      const used = [[y(p.v), rad + 2]];
+      return (p.rest || []).map(q => {
+        const y0 = y(q.v); let at = y0;
+        for (let k = 0; k < h; k++) {
+          const free = [y0 + k, y0 - k].find(c => c >= t + small && c <= t + h - small && used.every(([u, ur]) => Math.abs(u - c) >= ur + small + 1));
+          if (free !== undefined) { at = free; break; }
+        }
+        used.push([at, small]);
+        return `<circle class="also" cx="${x(p.i)}" cy="${at}" r="${small}" fill="${q.hex}" stroke="#171512" stroke-width=".6"><title>${p.name} · ${q.hex}</title></circle>`;
+      }).join('');
+    };
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="컬러 바이오리듬: ${points.map(p => `${p.name} ${PHASE[phaseOf(p.v)][0]} ${p.v}${p.rest?.length ? ` 외 ${p.rest.length}색` : ''}`).join(', ')}">
       ${zone(100, 62, '활력', '#FFF1F6')}${zone(62, 42, '균형', '#F6F6F7')}${zone(42, 0, '휴식', '#EDF1F6')}
       <path d="${path}" stroke="#171512" stroke-width="2"/>
-      ${points.map(p => `<circle cx="${x(p.i)}" cy="${y(p.v)}" r="${rad + 1.5}" fill="#fff" stroke="#171512" stroke-width="1"/><circle cx="${x(p.i)}" cy="${y(p.v)}" r="${rad - 0.5}" fill="${p.hex}" stroke="none"><title>${p.name} · ${p.hex}</title></circle>`).join('')}
+      ${points.map(p => `<circle cx="${x(p.i)}" cy="${y(p.v)}" r="${rad + 1.5}" fill="#fff" stroke="#171512" stroke-width="1"/><circle cx="${x(p.i)}" cy="${y(p.v)}" r="${rad - 0.5}" fill="${p.hex}" stroke="none"><title>${p.name} · ${p.hex}</title></circle>${dots(p)}`).join('')}
       ${[...Array(days)].map((_, i) => labelOf(i) ? `<text x="${x(i)}" y="${H - 7}" text-anchor="middle">${labelOf(i)}</text>` : '').join('')}</svg>`;
   }
   const inRange = (a, z) => entries.filter(e => e.date >= a && e.date <= z);
@@ -203,15 +232,15 @@
     const range = month ? `${start.getFullYear()}년 ${start.getMonth() + 1}월` : `${start.getMonth() + 1}월 ${start.getDate()}일 – ${end.getMonth() + 1}월 ${end.getDate()}일`;
     const list = inRange(a, z);
     const dates = [...Array(days)].map((_, i) => ymd(addDays(start, i)));
-    const points = dates.flatMap((d, i) => { const e = dayEntry(d); return e ? [{ i, v: energyOf(keyOf(e)), hex: keyOf(e), name: nice(d) }] : []; });
+    const points = dates.flatMap((d, i) => { const e = dayEntry(d); return e ? [{ i, v: energyOf(keyOf(e)), hex: keyOf(e), name: nice(d), rest: dayRest(d).map(x => ({ v: energyOf(keyOf(x)), hex: keyOf(x) })) }] : []; });
 
     const top = `<div class="head"><h1>컬러 바이오리듬<b>.</b></h1><p class="sub">날마다 끌린 색을 이어 마음의 흐름을 봐요.</p></div>
       <div class="seg"><a href="#/rhythm" ${month ? '' : 'aria-current="page"'}>일주일</a><a href="#/rhythm/month" ${month ? 'aria-current="page"' : ''}>한 달</a></div>
       <div class="pager"><button data-act="shift" data-n="-1" aria-label="이전 ${word}">${icon.prev}</button><h2>${range}</h2><button data-act="shift" data-n="1" aria-label="다음 ${word}" ${z >= today() ? 'disabled' : ''}>${icon.next}</button></div>`;
 
     const calendar = month ? `<section class="card stack"><h2>색으로 보는 달력</h2><div class="cal">${['월', '화', '수', '목', '금', '토', '일'].map(d => `<b>${d}</b>`).join('')}${'<i></i>'.repeat((start.getDay() + 6) % 7)}${dates.map((d, i) => {
-      const e = dayEntry(d), c = d === today() ? 'now' : '';
-      return e ? `<a class="${c}" href="#/entry/${e.id}" style="background:${keyOf(e)};color:${inkOn(keyOf(e))}" aria-label="${nice(d)} ${BY_ID[familyOf(keyOf(e))].label}">${i + 1}</a>` : `<span class="${c}">${i + 1}</span>`;
+      const e = dayEntry(d), n = onDay(d).length, c = `${d === today() ? 'now' : ''}${n > 1 ? ' many' : ''}`;
+      return e ? `<a class="${c}" href="#/entry/${e.id}" style="${paint(d)};color:${inkOn(keyOf(e))}" aria-label="${nice(d)} ${BY_ID[familyOf(keyOf(e))].label}${n > 1 ? ` 외 ${n - 1}장` : ''}">${i + 1}</a>` : `<span class="${c}">${i + 1}</span>`;
     }).join('')}</div></section>` : '';
 
     if (!points.length) return `${top}${calendar}<section class="card stack"><h2>${name}의 기록이 아직 없어요</h2><p class="sub">사진을 하루 한 장씩 남기면 색의 흐름이 이곳에 그려져요.</p>${current ? sourceButtons : ''}</section>`;
@@ -231,7 +260,7 @@
     }
     return `${top}<section class="card stack"><div class="row"><h2>${name}의 흐름은 ${ph[0]}</h2><span class="fine">${points.length}일 기록</span></div>
         ${chart(points, days, i => month ? (i === 0 || (i + 1) % 5 === 0 ? i + 1 : '') : DOW[(i + 1) % 7])}
-        <p>${ph[1]}${compare}</p><p class="fine">색의 따뜻함·선명함·밝기로 계산해 기록한 날만 이었어요. 하루에 여러 장이면 마지막 기록을 써요.</p></section>
+        <p>${ph[1]}${compare}</p><p class="fine">색의 따뜻함·선명함·밝기로 계산해 기록한 날만 이었어요. ${points.some(p => p.rest.length) ? '하루에 여러 장이면 큰 점이 대표 색, 작은 점이 그날의 다른 색이에요. 대표 색은 기록을 열어 바꿀 수 있어요.' : ''}</p></section>
       ${calendar}
       ${meaningCard(best.hex, `${name} 가장 자주 끌린 색 · ${best.n}번`)}
       <section class="card stack"><h2>${name} 끌린 색 모음</h2><div class="bars">${fams.map(f => `<a class="bar" href="#/therapy/${f.f}"><span>${BY_ID[f.f].label}</span><i style="width:${Math.max(6, f.n / best.n * 100)}%;background:${f.hex}"></i><b>${f.n}번</b></a>`).join('')}</div></section>
@@ -367,7 +396,7 @@
         if (r.got) toast(`다른 기기의 기록 ${r.got}장을 가져왔어요`);
       }
     } catch (e) { syncError = syncWhy(e); }
-    const box = $('#syncState'); if (box) { if (Sync.me()) openSync(); else openSync(syncError); }
+    const box = $('#syncState'); if (box && sheet.open) { if (Sync.me()) openSync(); else openSync(syncError); }
   }
   function openSync(note = '') {
     const m = Sync.me();
@@ -729,7 +758,7 @@
   function clean({ entry: e, photo } = {}) {
     if (!e || !/^[\w-]{1,64}$/.test(e.id) || !/^\d{4}-\d{2}-\d{2}$/.test(e.date) || ymd(parse(e.date)) !== e.date) return null;
     if (!Array.isArray(e.colors) || ![5, 6].includes(e.colors.length) || !e.colors.every(isHex) || !isPhoto(photo) || !isPhoto(e.thumb)) return null;
-    return { photo, entry: { id: e.id, date: e.date, colors: e.colors, pick: e.colors[e.pick] && Number.isInteger(e.pick) ? e.pick : 0, title: String(e.title || '').slice(0, 40), memo: String(e.memo || '').slice(0, 1000), thumb: e.thumb, createdAt: +e.createdAt || 0, ...(+e.updatedAt ? { updatedAt: +e.updatedAt } : {}), ...(+e.photoAt ? { photoAt: +e.photoAt } : {}) } };
+    return { photo, entry: { id: e.id, date: e.date, colors: e.colors, pick: e.colors[e.pick] && Number.isInteger(e.pick) ? e.pick : 0, title: String(e.title || '').slice(0, 40), memo: String(e.memo || '').slice(0, 1000), thumb: e.thumb, createdAt: +e.createdAt || 0, ...(+e.updatedAt ? { updatedAt: +e.updatedAt } : {}), ...(+e.photoAt ? { photoAt: +e.photoAt } : {}), ...(+e.lead ? { lead: +e.lead } : {}) } };
   }
   async function restore(file) {
     try {
@@ -763,6 +792,12 @@
       draft = { ...e, colors: [...e.colors], photo, auto: { colors: [...e.colors], pick: e.pick } }; go('#/new');
     },
     discard: () => { const id = draft.id; if (!confirm(id ? '고친 내용을 저장하지 않고 나갈까요?' : '작성 중인 내용을 지울까요?')) return; draft = null; photoToken++; go(id ? `#/entry/${id}` : '#/new'); },
+    lead: async b => {
+      const e = entries.find(x => x.id === b.dataset.id); if (!e) return;
+      b.disabled = true; const now = Date.now(), next = { ...e, lead: now, updatedAt: now, photoAt: e.photoAt || e.createdAt || 1 };
+      try { await Store.save(next, await Store.photo(e.id) || e.thumb); } catch { b.disabled = false; return toast('바꾸지 못했어요. 다시 눌러 주세요.'); }
+      entries = entries.map(x => x.id === e.id ? next : x); render(); toast('이날의 대표 색으로 정했어요'); syncNow();
+    },
     pickstart: () => { picking = new Set(); render(); },
     pickstop: () => { picking = null; render(); },
     pick: b => {
@@ -788,6 +823,7 @@
       const d = draft; if (!d.date) return toast('날짜를 골라 주세요');
       b.disabled = true;
       const e = { id: d.id || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, date: d.date, colors: d.colors, pick: d.pick, title: d.title.trim(), memo: d.memo.trim(), thumb: d.thumb, createdAt: d.createdAt || Date.now(), updatedAt: Date.now() };
+      const was = entries.find(x => x.id === d.id); if (was?.lead && was.date === e.date) e.lead = was.lead; // 날짜를 옮기면 대표 표시는 풀림
       const before = d.id && await Store.photo(d.id).catch(() => null);
       e.photoAt = before && before === d.photo ? d.photoAt || e.createdAt : e.updatedAt;
       try { await Store.save(e, d.photo); } catch { b.disabled = false; return toast('저장하지 못했어요. 기기의 저장 공간을 확인해 주세요.'); }

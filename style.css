@@ -249,3 +249,11 @@ dialog::backdrop { background:rgba(23,21,18,.55); }
 .item.choose[aria-pressed=true]::after { background:var(--mag-deep) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/20px no-repeat; }
 .pickbar { position:sticky; bottom:calc(92px + env(safe-area-inset-bottom)); z-index:2; display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px; padding:10px; background:#fff; border:1px solid var(--line); border-radius:99px; }
 .pickbar .btn:disabled { opacity:.45; cursor:default; }
+/* 하루에 여러 장: 대표 색과 다른 색 */
+.cal a.many { padding-bottom:36%; }
+.sameday { display:grid; gap:8px; }
+.sameday a { display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 12px; border:1px solid var(--line); border-radius:14px; text-decoration:none; }
+.sameday a[aria-current] { border-color:var(--ink); }
+.sameday i { flex:none; width:36px; height:36px; border-radius:50%; box-shadow:inset 0 0 0 1px rgba(23,21,18,.1); }
+.sameday span { min-width:0; font-size:13px; line-height:1.4; color:var(--mag-deep); font-weight:600; }
+.sameday b { display:block; font-size:15px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
