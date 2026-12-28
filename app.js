@@ -50,6 +50,7 @@
   // ── 상태 ──
   let entries = [];
   let draft = null;           // 작성 중인 기록 (저장 전에는 다른 화면에 다녀와도 유지)
+  let picking = null;         // 다이어리에서 삭제할 기록을 고르는 중이면 고른 id 모음
   let rhythmAt = new Date();
   let photoToken = 0;
   const blank = () => ({ id: null, date: today(), colors: null, auto: null, pick: 0, title: '', memo: '', photo: null, thumb: null });
@@ -158,9 +159,13 @@
     if (!entries.length) return `<div class="head"><h1>아직 기록이 없어요<b>.</b></h1><p class="sub">첫 사진을 남기면 여기에 한 장씩 쌓여요.</p></div><section class="card">${sourceButtons}</section>`;
     const groups = {};
     for (const e of entries) (groups[e.date.slice(0, 7)] ||= []).push(e);
-    return `<div class="head"><h1>나의 다이어리<b>.</b></h1><p class="sub">지금까지 ${entries.length}장의 색을 모았어요.</p></div>` +
+    return `<div class="head"><h1>나의 다이어리<b>.</b></h1><div class="row"><p class="sub">${picking ? '삭제할 기록을 눌러 골라 주세요.' : `지금까지 ${entries.length}장의 색을 모았어요.`}</p>${picking ? '' : '<button class="link" data-act="pickstart">골라서 삭제</button>'}</div></div>` +
       Object.entries(groups).map(([k, list]) => `<h2 class="month">${+k.slice(0, 4)}년 ${+k.slice(5)}월</h2><div class="grid">${list.map(e =>
-        `<a class="item" href="#/entry/${e.id}"><img src="${e.thumb}" alt="" loading="lazy"><div><time>${nice(e.date)}</time><strong>${esc(e.title) || '제목 없는 하루'}</strong></div></a>`).join('')}</div>`).join('');
+        {
+        const inner = `<img src="${e.thumb}" alt="" loading="lazy"><div><time>${nice(e.date)}</time><strong>${esc(e.title) || '제목 없는 하루'}</strong></div>`;
+        return picking ? `<button class="item choose" data-act="pick" data-id="${e.id}" aria-pressed="${picking.has(e.id)}">${inner}</button>` : `<a class="item" href="#/entry/${e.id}">${inner}</a>`;
+      }).join('')}</div>`).join('') +
+      (picking ? `<div class="pickbar"><button class="btn" data-act="pickstop">취소</button><button class="btn main" data-act="pickremove" ${picking.size ? '' : 'disabled'}>${picking.size ? `${picking.size}장 삭제` : '삭제'}</button></div>` : '');
   }
 
   // ── 리듬 ──
@@ -758,6 +763,20 @@
       draft = { ...e, colors: [...e.colors], photo, auto: { colors: [...e.colors], pick: e.pick } }; go('#/new');
     },
     discard: () => { const id = draft.id; if (!confirm(id ? '고친 내용을 저장하지 않고 나갈까요?' : '작성 중인 내용을 지울까요?')) return; draft = null; photoToken++; go(id ? `#/entry/${id}` : '#/new'); },
+    pickstart: () => { picking = new Set(); render(); },
+    pickstop: () => { picking = null; render(); },
+    pick: b => {
+      const id = b.dataset.id; if (!picking.delete(id)) picking.add(id);
+      b.setAttribute('aria-pressed', picking.has(id));
+      const del = $('[data-act=pickremove]'); del.disabled = !picking.size; del.textContent = picking.size ? `${picking.size}장 삭제` : '삭제';
+    },
+    pickremove: async b => {
+      const ids = [...picking].filter(id => entries.some(e => e.id === id)); if (!ids.length) return;
+      if (!confirm(`고른 기록 ${ids.length}장을 삭제할까요?${Sync.me() ? ' 연동한 다른 기기에서도 삭제되고,' : ''} 되돌릴 수 없어요.`)) return;
+      b.disabled = true; let done = 0;
+      for (const id of ids) { try { await Store.remove(id); } catch { continue; } Sync.removed(id); entries = entries.filter(e => e.id !== id); if (draft?.id === id) draft = null; done++; }
+      picking = null; render(); syncNow(); toast(done === ids.length ? `${done}장을 삭제했어요` : `${done}장을 삭제했어요. ${ids.length - done}장은 다시 해 주세요.`);
+    },
     remove: async b => {
       if (!confirm(Sync.me() ? '이 기록을 삭제할까요? 연동한 다른 기기에서도 삭제되고, 되돌릴 수 없어요.' : '이 기록을 삭제할까요? 삭제하면 되돌릴 수 없어요.')) return;
       const id = b.dataset.id;
@@ -809,7 +828,7 @@
   });
   $('#restore').addEventListener('change', ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) restore(f); });
   $('.tabs .add').addEventListener('click', () => { if (draft?.id && !location.hash.startsWith('#/new')) draft = null; });
-  addEventListener('hashchange', () => { if (sheet.open) sheet.close(); if (viewer.open) viewer.close(); render(); });
+  addEventListener('hashchange', () => { picking = null; if (sheet.open) sheet.close(); if (viewer.open) viewer.close(); render(); });
   addEventListener('beforeunload', ev => { if (draft?.photo) ev.preventDefault(); });
 
   Store.all().then(list => { entries = list; sortEntries(); }).catch(() => toast('이 브라우저에서는 기록을 저장할 수 없어요. 시크릿 모드를 꺼 주세요.')).finally(() => { render(); syncNow(); });

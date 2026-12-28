@@ -242,3 +242,10 @@ dialog::backdrop { background:rgba(23,21,18,.55); }
 .err { color:var(--mag-deep); font-weight:600; }
 .err:empty { display:none; }
 .field input[type=email],.field input[type=password] { min-height:52px; }
+/* 다이어리에서 골라 삭제 */
+.item.choose { background:#fff; position:relative; padding:0; text-align:left; font:inherit; color:inherit; cursor:pointer; }
+.item.choose::after { content:''; position:absolute; top:10px; right:10px; width:28px; height:28px; border-radius:50%; border:2px solid #fff; background:rgba(23,21,18,.35); box-shadow:0 0 0 1px rgba(23,21,18,.25); }
+.item.choose[aria-pressed=true] { outline:3px solid var(--mag-deep); outline-offset:-1px; }
+.item.choose[aria-pressed=true]::after { background:var(--mag-deep) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/20px no-repeat; }
+.pickbar { position:sticky; bottom:calc(92px + env(safe-area-inset-bottom)); z-index:2; display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px; padding:10px; background:#fff; border:1px solid var(--line); border-radius:99px; }
+.pickbar .btn:disabled { opacity:.45; cursor:default; }
