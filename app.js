@@ -478,12 +478,13 @@
     };
     const date = e.date.replaceAll('-', '. ');
     // 끌림 컬러 동그라미 + '○○이 가진 의미' + 키워드. x가 없으면 가운데
-    const meaning = (x, y, ink = '#171512', soft = '#6B6660') => {
+    const meaning = (x, y, ink = '#171512', soft = '#6B6660', dot = true) => {
+      const pad = dot ? 40 : 0;
       g.textAlign = 'left'; g.font = `700 26px ${BODY}`; const a = g.measureText(lead).width;
-      g.font = `400 26px ${BODY}`; const b = g.measureText(words).width; x ??= (W - (40 + a + 18 + b)) / 2;
-      g.fillStyle = keyOf(e); g.beginPath(); g.arc(x + 13, y - 9, 13, 0, 7); g.fill(); g.strokeStyle = 'rgba(23,21,18,.15)'; g.lineWidth = 2; g.stroke();
-      g.fillStyle = soft; g.fillText(words, x + 40 + a + 18, y);
-      g.fillStyle = ink; g.font = `700 26px ${BODY}`; g.fillText(lead, x + 40, y);
+      g.font = `400 26px ${BODY}`; const b = g.measureText(words).width; x ??= (W - (pad + a + 18 + b)) / 2;
+      if (dot) { g.fillStyle = keyOf(e); g.beginPath(); g.arc(x + 13, y - 9, 13, 0, 7); g.fill(); g.strokeStyle = 'rgba(23,21,18,.15)'; g.lineWidth = 2; g.stroke(); }
+      g.fillStyle = soft; g.fillText(words, x + pad + a + 18, y);
+      g.fillStyle = ink; g.font = `700 26px ${BODY}`; g.fillText(lead, x + pad, y);
     };
     const rule = (x, y, w) => { g.fillStyle = '#E5E7EB'; g.fillRect(x, y, w, 2); };
 
@@ -523,8 +524,9 @@
         g.fillStyle = hex; g.beginPath(); g.arc(x, cy, R, 0, 7); g.fill();
         g.fillStyle = ink; g.font = `600 24px ${BODY}`; g.fillText(hex, x, cy + R + 42);
       });
-      meaning(60, H - 118, ink, dark ? 'rgba(255,255,255,.86)' : '#4A4640');
-      g.drawImage(monoLogo(dark), 60, H - 82, 148, 148 * 136 / 886);
+      // 아래 두 줄은 제목과 같은 왼쪽 선에 맞춤 (색 동그라미 없이 글자부터)
+      meaning(60, H - 118, ink, dark ? 'rgba(255,255,255,.86)' : '#4A4640', false);
+      g.fillStyle = ink; g.font = `700 26px ${BODY}`; g.fillText('컬러엠 끌림 색 다이어리', 60, H - 62);
       g.textAlign = 'right'; g.fillStyle = ink; g.font = `400 23px ${BODY}`; g.fillText(date, W - 60, H - 62);
       return c;
     }
