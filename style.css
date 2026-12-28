@@ -63,6 +63,16 @@ main { max-width:560px; margin:0 auto; padding:26px 16px calc(120px + env(safe-a
 
 /* 이번 주 띠 */
 .week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
+.weeks { display:flex; gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; border-radius:10px; }
+.weeks::-webkit-scrollbar { display:none; }
+.weeks .week { flex:0 0 100%; scroll-snap-align:start; }
+@media (hover:hover) and (pointer:fine) { .weeks[tabindex='0'] { cursor:grab; } }
+.weeks.drag { scroll-snap-type:none; cursor:grabbing; user-select:none; }
+.weekbar { display:flex; align-items:center; justify-content:center; gap:4px; margin:-6px 0; white-space:nowrap; }
+.turn { width:44px; height:44px; flex:none; display:grid; place-items:center; border:0; background:none; border-radius:50%; cursor:pointer; color:var(--ink); }
+.turn svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.turn:disabled { opacity:.25; cursor:default; }
+.sub.center { text-align:center; }
 .day { text-align:center; font-size:13px; color:var(--sub); text-decoration:none; display:grid; gap:5px; }
 .day i { display:block; height:60px; border-radius:10px; background:var(--canvas); border:1px dashed #cfd2d8; }
 .day.has i { border:1px solid rgba(23,21,18,.08); }

@@ -103,12 +103,16 @@
 
   // ── 오늘 ──
   function pageToday() {
-    const e = dayEntry(today()), start = monday(new Date());
-    const week = [...Array(7)].map((_, i) => {
-      const date = ymd(addDays(start, i)), x = dayEntry(date), t = date === today();
+    const e = dayEntry(today()), now = ymd(monday(new Date()));
+    // 기록이 있는 주와 이번 주를 오래된 순서로 이어 놓고 좌우로 넘겨 봄
+    const starts = [...new Set([...entries.map(x => ymd(monday(parse(x.date)))), now])].filter(d => d <= now).sort();
+    const weekOf = start => [...Array(7)].map((_, i) => {
+      const date = ymd(addDays(parse(start), i)), x = dayEntry(date), t = date === today();
       const inner = `<i ${x ? `style="background:${keyOf(x)}"` : ''}></i><b>${DOW[(i + 1) % 7]}</b>`;
       return x ? `<a class="day has ${t ? 'today' : ''}" href="#/entry/${x.id}" aria-label="${nice(date)} 기록 보기">${inner}</a>` : `<div class="day ${t ? 'today' : ''}">${inner}</div>`;
     }).join('');
+    const weeks = starts.map(d => `<div class="week" data-start="${d}">${weekOf(d)}</div>`).join(''), many = starts.length > 1;
+    const move = (n, label) => many ? `<button class="turn" data-turn="${n}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${n < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>` : '';
     const ask = text => `<div><p class="sub">${nice(today())}</p><h2>${text}</h2></div>`;
     const hero = e ? `<section class="card stack">${ask('오늘의 색을 남겼어요')}<button class="photo" data-act="open" data-id="${e.id}"><img src="${e.thumb}" alt="오늘 기록한 사진"></button>
         <div><h2>${esc(e.title) || '제목 없는 하루'}</h2><p class="sub">${BY_ID[familyOf(keyOf(e))].label}에 끌린 날</p></div>
@@ -116,7 +120,9 @@
       : `<section class="card stack">${ask('오늘은 어떤 색에 끌렸나요?')}<div class="empty-photo"><div class="fan" aria-hidden="true">${['#FF2D86', '#EE7F2D', '#F4C92B', '#4E9B5B', '#2F6FC0', '#7E55A8'].map(c => `<i style="background:${c}"></i>`).join('')}</div>
         <p class="sub">마음이 머문 색을 찍어 올리면<br>컬러칩 여섯 개가 만들어져요.</p></div>${sourceButtons}</section>`;
     return `<div class="head"><h1>끌리는 색 다이어리<b>.</b></h1><p class="sub">오늘 끌린 색으로 나를 기록해요</p></div>${hero}
-      <section class="card stack"><div class="row"><h2>이번 주 나의 색</h2><a class="link" href="#/rhythm">리듬 보기</a></div><div class="week">${week}</div></section>${footer}`;
+      <section class="card stack"><div class="row"><h2 id="weekName">이번 주 나의 색</h2><a class="link" href="#/rhythm">리듬 보기</a></div>
+        <div class="weekbar">${move(-1, '이전 기록 보기')}<p class="sub" id="weekRange" aria-live="polite"></p>${move(1, '다음 기록 보기')}</div>
+        <div class="weeks" tabindex="${many ? 0 : -1}" role="group" aria-label="주마다 끌린 색">${weeks}</div>${many ? '<p class="sub center">좌우로 밀면 다른 주의 색도 볼 수 있어요.</p>' : ''}</section>${footer}`;
   }
 
   // ── 기록하기 ──
@@ -241,6 +247,43 @@
 
   // ── 화면 이동 ──
   let lastHash = null;
+  // 첫 화면의 주간 색: 손가락은 기본 스크롤, 마우스는 끌기와 화살표로 넘김
+  function weekSlider(box) {
+    const pages = [...box.children], last = pages.length - 1, turns = [...view.querySelectorAll('.turn')];
+    const step = () => last ? pages[1].offsetLeft - pages[0].offsetLeft : 1;
+    const at = () => Math.max(0, Math.min(last, Math.round(box.scrollLeft / step())));
+    const show = () => {
+      const i = at(), a = parse(pages[i].dataset.start), z = addDays(a, 6), gap = Math.round((monday(new Date()) - a) / 864e5);
+      $('#weekName').textContent = gap < 1 ? '이번 주 나의 색' : gap === 7 ? '지난주 나의 색' : '지난 기록의 색';
+      $('#weekRange').textContent = `${a.getMonth() + 1}월 ${a.getDate()}일 – ${z.getMonth() + 1}월 ${z.getDate()}일`;
+      turns.forEach(b => { b.disabled = +b.dataset.turn < 0 ? i === 0 : i === last; });
+    };
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const to = i => box.scrollTo({ left: Math.max(0, Math.min(last, i)) * step(), behavior: calm ? 'auto' : 'smooth' });
+    box.scrollLeft = last * step(); show();
+    box.addEventListener('scroll', show, { passive: true });
+    turns.forEach(b => { b.onclick = () => to(at() + +b.dataset.turn); });
+    let from = null, moved = false;
+    box.addEventListener('dragstart', ev => ev.preventDefault());
+    box.addEventListener('pointerdown', ev => { moved = false; if (ev.pointerType === 'mouse' && ev.button === 0 && last) from = { x: ev.clientX, left: box.scrollLeft, i: at() }; });
+    box.addEventListener('pointermove', ev => {
+      if (!from) return;
+      const dx = ev.clientX - from.x;
+      if (!moved && Math.abs(dx) > 5) { moved = true; box.classList.add('drag'); box.setPointerCapture(ev.pointerId); }
+      if (moved) box.scrollLeft = from.left - dx;
+    });
+    const end = ev => {
+      if (!from) return;
+      const dx = ev.clientX - from.x, i = from.i; from = null;
+      if (!moved) return;
+      to(Math.abs(dx) > 40 && at() === i ? i - Math.sign(dx) : at());
+      setTimeout(() => box.classList.remove('drag'), 450);
+    };
+    box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+    // 끌어 넘긴 뒤 손을 뗄 때 기록이 열리지 않게
+    box.addEventListener('click', ev => { if (moved) { ev.preventDefault(); ev.stopPropagation(); moved = false; } }, true);
+  }
+
   function render() {
     const [, page = 'today', arg] = location.hash.split('/');
     const pages = { today: pageToday, new: pageNew, diary: pageDiary, rhythm: pageRhythm, therapy: pageTherapy, entry: pageEntry };
@@ -251,6 +294,7 @@
       const zoom = zoomable(p.querySelector('.stage'), true);
       p.querySelector('.ctl').onclick = ev => { const z = ev.target.dataset.z; if (z) zoom(+z); };
     });
+    const weeks = view.querySelector('.weeks'); if (weeks) weekSlider(weeks);
     if (lastHash !== location.hash) { scrollTo(0, 0); if (lastHash !== null) view.focus({ preventScroll: true }); lastHash = location.hash; }
     if (name === 'entry' && arg) Store.photo(arg).then(p => { const img = $('#full'); if (p && img && location.hash.endsWith(arg)) img.src = p; }).catch(() => {});
   }
