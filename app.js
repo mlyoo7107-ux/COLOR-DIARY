@@ -615,8 +615,8 @@
       let style = 'side', url, file, turn = 0, timer;
       const fallback = `${BY_ID[familyOf(keyOf(e))].label}에 끌린 날`;
       openSheet('배색 이미지', `<div class="seg three" role="group" aria-label="이미지 모양"><button data-s="side">색 블록</button><button data-s="full">사진 가득</button><button data-s="page">여백 페이지</button></div>
-        <div><div class="fit"><img class="preview" alt="저장할 배색 이미지" draggable="false"><canvas class="preview" hidden></canvas></div>
-        <div class="fit-bar"><span>사진을 끌어 옮기고, 두 손가락이나 막대로 확대해요.</span><input type="range" min="1" max="4" step="0.01" value="1" aria-label="사진 확대"></div></div><label class="field">이미지 제목<input type="text" maxlength="30" placeholder="${fallback}" value="${esc(e.title)}"></label>
+        <div class="fit"><img class="preview" alt="저장할 배색 이미지" draggable="false"><canvas class="preview" hidden></canvas></div>
+        <div class="fit-bar"><span>사진을 끌어 옮기고, 막대나 두 손가락으로 확대해요.</span><input type="range" min="1" max="4" step="0.01" value="1" aria-label="사진 확대"></div><label class="field">이미지 제목<input type="text" maxlength="30" placeholder="${fallback}" value="${esc(e.title)}"></label>
         <div class="btns stick"><a class="btn main">이미지 저장</a><button class="btn" id="share" hidden>공유하기</button></div><p class="fine">아이폰에서는 공유하기를 누른 뒤 ‘이미지 저장’을 골라 주세요.</p>`);
       const pic = sheet.querySelector('.preview'), input = sheet.querySelector('.field input'), save = sheet.querySelector('.stick a'), share = $('#share');
       const fit = sheet.querySelector('.fit'), over = fit.querySelector('canvas'), stick = sheet.querySelector('.stick'), fingers = new Map();

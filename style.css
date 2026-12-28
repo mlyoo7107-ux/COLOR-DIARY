@@ -205,7 +205,7 @@ dialog::backdrop { background:rgba(23,21,18,.55); }
 .fit .preview { display:block; width:100%; }
 .fit canvas { position:absolute; inset:0; height:100%; }
 .fit canvas[hidden] { display:none; }
-.fit-bar { display:grid; gap:4px; margin-top:10px; font-size:15px; color:var(--sub); }
+.fit-bar { display:grid; gap:4px; font-size:15px; color:var(--sub); }
 .fit-bar input { width:100%; height:44px; margin:0; accent-color:var(--pink,#FF2D86); }
 .stick.wait { opacity:.5; pointer-events:none; }
 
@@ -229,3 +229,12 @@ dialog::backdrop { background:rgba(23,21,18,.55); }
 .group .links svg { color:var(--c); }
 .group.stack { padding-bottom:16px; }
 .group.stack .fine { margin-top:6px; }
+/* PC: 배색 이미지는 왼쪽 그림, 오른쪽 조절로 나눠 스크롤 없이 한눈에 */
+@media (min-width:760px) {
+  #sheet:has(.fit) { width:min(880px,calc(100% - 32px)); max-height:96dvh; }
+  #sheet:has(.fit) > div { grid-template-columns:minmax(0,1fr) 300px; grid-template-rows:repeat(6,auto) 1fr; column-gap:24px; padding:20px; }
+  #sheet .fit { grid-column:1; grid-row:1 / -1; place-self:center; }
+  #sheet .fit img.preview { width:auto; max-width:min(520px,calc(100vw - 396px)); max-height:min(860px,calc(96dvh - 42px)); }
+  #sheet:has(.fit) > div > :not(.fit) { grid-column:2; }
+  #sheet:has(.fit) .stick { position:static; padding:0; }
+}
