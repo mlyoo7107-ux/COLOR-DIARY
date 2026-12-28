@@ -238,3 +238,7 @@ dialog::backdrop { background:rgba(23,21,18,.55); }
   #sheet:has(.fit) > div > :not(.fit) { grid-column:2; }
   #sheet:has(.fit) .stick { position:static; padding:0; }
 }
+.syncline { justify-self:center; border:0; background:none; min-height:44px; padding:0 12px; font-size:14px; color:var(--sub); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.err { color:var(--mag-deep); font-weight:600; }
+.err:empty { display:none; }
+.field input[type=email],.field input[type=password] { min-height:52px; }

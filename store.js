@@ -1,4 +1,4 @@
-// 기록 저장소: 이 기기의 브라우저(IndexedDB)에만 저장. 서버로 보내지 않음.
+// 기록 저장소: 이 기기의 브라우저(IndexedDB). 온라인으로 보내는 일은 sync.js가 로그인한 주인 기기에서만 함.
 (() => {
   let opening;
   const open = () => opening ||= new Promise((ok, no) => {

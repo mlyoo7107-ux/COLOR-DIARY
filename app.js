@@ -96,9 +96,9 @@
     [L.insta, '인스타그램', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.7"/><path d="M16.6 7.4h.01" stroke-width="2.4"/></svg>'],
     [L.youtube, '유튜브', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.3 9.2v5.6l4.7-2.8z" fill="currentColor"/></svg>']
   ];
-  const footer = `<footer><a href="${L.home}" target="_blank" rel="noopener"><img src="./colorm-logo.png" alt="COLOR·M 홈페이지"></a>
+  const footer = () => `<footer><a href="${L.home}" target="_blank" rel="noopener"><img src="./colorm-logo.png" alt="COLOR·M 홈페이지"></a>
     <div class="social">${social.map(([url, name, art]) => `<a href="${url}" target="_blank" rel="noopener" aria-label="${name}" title="${name}">${art}</a>`).join('')}</div>
-    <p class="fine">© COLOR.M · 기록과 사진은 이 기기에만 저장돼요.</p></footer>`;
+    <p class="fine">© COLOR.M · ${Sync.me() ? '기록은 연동한 내 기기에서 함께 볼 수 있어요.' : '기록과 사진은 이 기기에만 저장돼요.'}</p></footer>`;
   const DISCLAIMER = '색의 의미는 나를 돌아보기 위한 이야기예요. 심리검사나 의학적 진단·치료를 대신하지 않아요.';
 
   // ── 오늘 ──
@@ -122,7 +122,7 @@
     return `<div class="head"><h1>끌리는 색 다이어리<b>.</b></h1><p class="sub">오늘 끌린 색으로 나를 기록해요</p></div>${hero}
       <section class="card stack"><div class="row"><h2 id="weekName">이번 주 나의 색</h2><a class="link" href="#/rhythm">리듬 보기</a></div>
         <div class="weekbar">${move(-1, '이전 기록 보기')}<p class="sub" id="weekRange" aria-live="polite"></p>${move(1, '다음 기록 보기')}</div>
-        <div class="weeks" tabindex="${many ? 0 : -1}" role="group" aria-label="주마다 끌린 색">${weeks}</div>${many ? '<p class="sub center">좌우로 밀면 다른 주의 색도 볼 수 있어요.</p>' : ''}</section>${footer}`;
+        <div class="weeks" tabindex="${many ? 0 : -1}" role="group" aria-label="주마다 끌린 색">${weeks}</div>${many ? '<p class="sub center">좌우로 밀면 다른 주의 색도 볼 수 있어요.</p>' : ''}</section>${footer()}`;
   }
 
   // ── 기록하기 ──
@@ -253,6 +253,7 @@
     const step = () => last ? pages[1].offsetLeft - pages[0].offsetLeft : 1;
     const at = () => Math.max(0, Math.min(last, Math.round(box.scrollLeft / step())));
     const show = () => {
+      if (!box.isConnected) return;
       const i = at(), a = parse(pages[i].dataset.start), z = addDays(a, 6), gap = Math.round((monday(new Date()) - a) / 864e5);
       $('#weekName').textContent = gap < 1 ? '이번 주 나의 색' : gap === 7 ? '지난주 나의 색' : '지난 기록의 색';
       $('#weekRange').textContent = `${a.getMonth() + 1}월 ${a.getDate()}일 – ${z.getMonth() + 1}월 ${z.getDate()}일`;
@@ -327,6 +328,7 @@
 
   // ── 시트 ──
   function openSheet(title, html) {
+    if (sheet.contains($('#toast'))) document.body.append($('#toast')); // 알림이 시트 안에 떠 있으면 함께 지워지지 않게
     sheet.innerHTML = `<div><div class="row"><h2>${title}</h2><button class="x" data-act="close" aria-label="닫기">${icon.x}</button></div>${html}</div>`;
     sheet.setAttribute('aria-label', title);
     if (!sheet.open) sheet.showModal();
@@ -334,8 +336,48 @@
   }
   function openMenu() {
     openSheet('COLOR.M', LINK_GROUPS.map(([t, ls]) => `<section class="group"><h3>${t}</h3><div class="links">${ls.map(linkRow).join('')}</div></section>`).join('') +
-      `<section class="group stack"><div><h3>내 기록 백업</h3><p class="fine">기록은 이 기기의 브라우저에만 있어요. 휴대폰을 바꾸거나 방문 기록을 지우기 전에 파일로 보관해 주세요.</p></div>
-      <div class="btns"><button class="btn" data-act="backup">백업 파일 저장</button><button class="btn" data-act="restore">백업 불러오기</button></div></section>`);
+      `<section class="group stack"><div><h3>내 기록 백업</h3><p class="fine">${Sync.me() ? '연동과 따로 파일로도 가끔 보관해 두면 더 안심이에요.' : '기록은 이 기기의 브라우저에만 있어요. 휴대폰을 바꾸거나 방문 기록을 지우기 전에 파일로 보관해 주세요.'}</p></div>
+      <div class="btns"><button class="btn" data-act="backup">백업 파일 저장</button><button class="btn" data-act="restore">백업 불러오기</button></div></section><button class="syncline" data-act="sync">${Sync.me() ? '내 기기 연동 중' : '운영자 전용 · 내 기기 연동'}</button>`);
+  }
+
+  // ── 내 기기 연동 (운영자 전용) ──
+  let synced = null, syncError = '';
+  const thumbOf = async src => fit(await loadImg(src), 480).toDataURL('image/jpeg', 0.8);
+  const SYNC_ERR = { offline: '인터넷에 연결되면 이어서 맞출게요.', login: '로그인이 끝났어요. 다시 로그인해 주세요.', wrong: '이메일이나 비밀번호가 맞지 않아요.', stranger: '이 계정은 연동할 수 없어요. 앱은 로그인 없이 그대로 쓰시면 돼요.', server: '온라인 저장소에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.' };
+  const syncWhy = e => SYNC_ERR[e.code] || SYNC_ERR.server;
+  function syncState() {
+    if (syncError) return syncError;
+    if (!synced) return '기록을 맞추고 있어요.';
+    const t = new Date(synced.at);
+    return `${synced.failed ? `${synced.failed}장은 아직 맞추지 못했어요. 다시 맞추기를 눌러 주세요.` : '모두 맞췄어요.'} ${t.getHours()}시 ${String(t.getMinutes()).padStart(2, '0')}분`;
+  }
+  async function syncNow() {
+    if (!Sync.me()) return;
+    try {
+      const r = await Sync.run({ clean, thumbOf }); if (!r) return;
+      synced = r; syncError = '';
+      if (r.got || r.removed) {
+        entries = await Store.all(); sortEntries();
+        if (!location.hash.startsWith('#/new')) render(); // 쓰는 중인 화면은 건드리지 않음
+        if (r.got) toast(`다른 기기의 기록 ${r.got}장을 가져왔어요`);
+      }
+    } catch (e) { syncError = syncWhy(e); }
+    const box = $('#syncState'); if (box) { if (Sync.me()) openSync(); else openSync(syncError); }
+  }
+  function openSync(note = '') {
+    const m = Sync.me();
+    openSheet('내 기기 연동', m ? `<p>${esc(m.email)}</p><p class="sub" id="syncState" aria-live="polite">${syncState()}</p>${synced ? `<p class="sub">온라인 보관 ${synced.count}장 · 사진 ${(synced.bytes / 1048576).toFixed(1)}MB</p>` : ''}
+      <div class="btns"><button class="btn main" data-act="syncnow">다시 맞추기</button><button class="btn" data-act="logout">로그아웃</button></div><p class="fine">로그아웃해도 이 기기의 기록은 그대로 남아요. 한 기기에서 삭제한 기록은 연동한 다른 기기에서도 삭제돼요.</p>`
+      : `<p class="sub">컬러엠 운영자의 PC와 휴대폰을 맞추는 기능이에요. 일반 사용자는 로그인 없이 앱을 그대로 쓰시면 돼요.</p>
+      <form class="stack" id="loginForm"><label class="field">이메일<input type="email" name="email" autocomplete="username" required></label><label class="field">비밀번호<input type="password" name="password" autocomplete="current-password" required></label>
+      <p class="err" role="alert">${note}</p><div class="btns"><button class="btn main">로그인하고 연동하기</button></div></form><p class="fine">로그인하면 이 기기의 사진과 일기가 본인만 볼 수 있는 온라인 저장소에 보관돼요. 다른 사람과 함께 쓰는 기기에서는 로그인하지 마세요.</p>`);
+    const form = $('#loginForm'); if (!form) return;
+    form.onsubmit = async ev => {
+      ev.preventDefault(); const b = form.querySelector('.btn'), err = form.querySelector('.err');
+      b.disabled = true; err.textContent = '';
+      try { await Sync.login(form.email.value.trim(), form.password.value); } catch (e) { b.disabled = false; err.textContent = syncWhy(e); return; }
+      synced = null; syncError = ''; if (!location.hash.startsWith('#/new')) render(); openSync(); syncNow();
+    };
   }
 
   // ── 색 고치기 ──
@@ -682,14 +724,15 @@
   function clean({ entry: e, photo } = {}) {
     if (!e || !/^[\w-]{1,64}$/.test(e.id) || !/^\d{4}-\d{2}-\d{2}$/.test(e.date) || ymd(parse(e.date)) !== e.date) return null;
     if (!Array.isArray(e.colors) || ![5, 6].includes(e.colors.length) || !e.colors.every(isHex) || !isPhoto(photo) || !isPhoto(e.thumb)) return null;
-    return { photo, entry: { id: e.id, date: e.date, colors: e.colors, pick: e.colors[e.pick] && Number.isInteger(e.pick) ? e.pick : 0, title: String(e.title || '').slice(0, 40), memo: String(e.memo || '').slice(0, 1000), thumb: e.thumb, createdAt: +e.createdAt || 0 } };
+    return { photo, entry: { id: e.id, date: e.date, colors: e.colors, pick: e.colors[e.pick] && Number.isInteger(e.pick) ? e.pick : 0, title: String(e.title || '').slice(0, 40), memo: String(e.memo || '').slice(0, 1000), thumb: e.thumb, createdAt: +e.createdAt || 0, ...(+e.updatedAt ? { updatedAt: +e.updatedAt } : {}), ...(+e.photoAt ? { photoAt: +e.photoAt } : {}) } };
   }
   async function restore(file) {
     try {
       const data = JSON.parse(await file.text());
       if (data.app !== 'colorm-color-diary' || !Array.isArray(data.items)) throw 0;
       const good = data.items.map(clean).filter(Boolean), have = new Set(entries.map(e => e.id)), add = good.filter(g => !have.has(g.entry.id));
-      await Store.saveMany(add); entries = await Store.all(); sortEntries(); sheet.close(); go('#/diary');
+      for (const { entry } of add) if (Sync.wasRemoved(entry.id)) { entry.photoAt ||= entry.createdAt || 1; entry.updatedAt = Date.now(); Sync.back(entry.id); } // 지웠던 기록을 되살리면 다른 기기에도 되살림
+      await Store.saveMany(add); entries = await Store.all(); sortEntries(); sheet.close(); go('#/diary'); syncNow();
       const bad = data.items.length - good.length;
       toast(`${add.length}장을 불러왔어요${good.length - add.length ? ` · 이미 있는 ${good.length - add.length}장은 그대로 뒀어요` : ''}${bad ? ` · ${bad}장은 읽지 못했어요` : ''}`);
     } catch { toast('이 앱의 백업 파일이 아니에요'); }
@@ -697,7 +740,9 @@
 
   // ── 누르기 ──
   const acts = {
-    menu: openMenu, close: () => sheet.close(), backup, restore: () => $('#restore').click(),
+    menu: openMenu, sync: () => openSync(), syncnow: () => { synced = null; syncError = ''; openSync(); syncNow(); },
+    logout: async () => { await Sync.logout(); synced = null; syncError = ''; if (!location.hash.startsWith('#/new')) render(); openSync(); toast('로그아웃했어요. 이 기기의 기록은 그대로예요.'); },
+    close: () => sheet.close(), backup, restore: () => $('#restore').click(),
     camera: () => $('#camera').click(), album: () => $('#album').click(),
     open: b => go(`#/entry/${b.dataset.id}`),
     fresh: () => { if (draft?.id) draft = null; go('#/new'); },
@@ -714,18 +759,21 @@
     },
     discard: () => { const id = draft.id; if (!confirm(id ? '고친 내용을 저장하지 않고 나갈까요?' : '작성 중인 내용을 지울까요?')) return; draft = null; photoToken++; go(id ? `#/entry/${id}` : '#/new'); },
     remove: async b => {
-      if (!confirm('이 기록을 삭제할까요? 삭제하면 되돌릴 수 없어요.')) return;
+      if (!confirm(Sync.me() ? '이 기록을 삭제할까요? 연동한 다른 기기에서도 삭제되고, 되돌릴 수 없어요.' : '이 기록을 삭제할까요? 삭제하면 되돌릴 수 없어요.')) return;
       const id = b.dataset.id;
       try { await Store.remove(id); } catch { return toast('삭제하지 못했어요. 다시 눌러 주세요.'); }
+      Sync.removed(id); syncNow();
       entries = entries.filter(e => e.id !== id); if (draft?.id === id) draft = null; go('#/diary'); toast('기록을 삭제했어요');
     },
     save: async b => {
       const d = draft; if (!d.date) return toast('날짜를 골라 주세요');
       b.disabled = true;
-      const e = { id: d.id || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, date: d.date, colors: d.colors, pick: d.pick, title: d.title.trim(), memo: d.memo.trim(), thumb: d.thumb, createdAt: d.createdAt || Date.now() };
+      const e = { id: d.id || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, date: d.date, colors: d.colors, pick: d.pick, title: d.title.trim(), memo: d.memo.trim(), thumb: d.thumb, createdAt: d.createdAt || Date.now(), updatedAt: Date.now() };
+      const before = d.id && await Store.photo(d.id).catch(() => null);
+      e.photoAt = before && before === d.photo ? d.photoAt || e.createdAt : e.updatedAt;
       try { await Store.save(e, d.photo); } catch { b.disabled = false; return toast('저장하지 못했어요. 기기의 저장 공간을 확인해 주세요.'); }
       navigator.storage?.persist?.().catch(() => {});
-      entries = [e, ...entries.filter(x => x.id !== e.id)]; sortEntries(); draft = null; go(`#/entry/${e.id}`); toast('오늘의 색을 저장했어요');
+      entries = [e, ...entries.filter(x => x.id !== e.id)]; sortEntries(); draft = null; go(`#/entry/${e.id}`); toast('오늘의 색을 저장했어요'); Sync.back(e.id); syncNow();
     },
   };
   document.addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if (b) acts[b.dataset.act](b); });
@@ -764,6 +812,8 @@
   addEventListener('hashchange', () => { if (sheet.open) sheet.close(); if (viewer.open) viewer.close(); render(); });
   addEventListener('beforeunload', ev => { if (draft?.photo) ev.preventDefault(); });
 
-  Store.all().then(list => { entries = list; sortEntries(); }).catch(() => toast('이 브라우저에서는 기록을 저장할 수 없어요. 시크릿 모드를 꺼 주세요.')).finally(render);
+  Store.all().then(list => { entries = list; sortEntries(); }).catch(() => toast('이 브라우저에서는 기록을 저장할 수 없어요. 시크릿 모드를 꺼 주세요.')).finally(() => { render(); syncNow(); });
+  addEventListener('online', syncNow);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (synced?.at || 0) > 20000) syncNow(); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => {});
 })();
